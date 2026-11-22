@@ -26,7 +26,7 @@ Corrects Hypersmooth stabilization so that it is optimized for underwater, impro
  <center>
   <canvas id="qr-canvas" width="360" height="360" style="image-rendering: pixelated;"></canvas>
   <b><font color="#009FDF">GoProQR:</font></b> <em id="qrtext"></em><br>
-  <b><font color="#005CAC">Dive Mode</font></b>
+  <b><font color="#005CAC">Mission Dive Mode</font></b>
  </center>
 </div>
 <button id="copyImg">Copy Image to Clipboard</button>
@@ -119,11 +119,11 @@ function timeLoop()
 	{
 		if(document.getElementById("wblock").checked === true)
 		{
-			cmd = "mV$PRES=\"14,DIVE WBLK\"e1";
+			cmd = "mV$PRES=\"14,DIVE WBLK\"e1d1cL";
 		}
 		else
 		{
-			cmd = "mV$PRES=\"14,DIVE\"e1";
+			cmd = "mV$PRES=\"14,DIVE\"e1d1cL";
 		}
 	}
 	else
