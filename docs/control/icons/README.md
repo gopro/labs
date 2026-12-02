@@ -77,6 +77,12 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
   </center>
 </div>
 
+<input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
+<span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
+<span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. If a preset with this name already exists, it is selected instead.<br></span>
+<input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
+<span class="hint">A permanent icon is kept in the camera, so it returns after a reboot and with any SD card. An icon file on the SD card still takes priority. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
+
 <button id="copyImg">Copy Image to Clipboard</button> <button id="saveSvg">Download SVG</button>
 <br>
 <br>
@@ -191,6 +197,9 @@ updated: December 2, 2026
       var u = new URL(t);
       t = u.searchParams.get("cmd") || u.searchParams.get("icon") || "";
     }
+    var pres = null, pm = t.match(/[$*!]?M?PRES\s*=\s*["']-?\d+,([^"']*)["']\s*$/i);
+    if (pm) { pres = pm[1]; t = t.slice(0, pm.index).trim(); }  // a trailing $PRES="n,name"
+    var perm = /^(\*|!M)ICON/i.test(t);
     m = t.match(/^[$*!]?M?ICON\s*=\s*["'](.*)["']$/i) || t.match(/^oMICON\s*=\s*["'](.*)["']$/);
     if (m) t = m[1];
     m = t.match(/^(\d{1,3}):(.*)$/);
@@ -214,7 +223,7 @@ updated: December 2, 2026
       cut = false;
     }
     if (cut) throw "X at the end";
-    return { id: id, shapes: list };
+    return { id: id, shapes: list, perm: perm, pres: pres };
   }
 
   // starting icon: anamorphic frame with squeeze arrows (half units)
@@ -316,14 +325,26 @@ updated: December 2, 2026
 
   function updateQR() {
     var id = document.getElementById("iconid").value;
-    var cmd = '$ICON="' + id + ":" + encode(shapes) + '"';
+    var perm = document.getElementById("permanent").checked;
+    var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + '"';
+    var addp = document.getElementById("addpreset").checked;
+    document.getElementById("presetrow").style.display = addp ? "" : "none";
+    document.getElementById("presethint").style.display = addp ? "" : "none";
+    var pname = presetName();
+    if (addp && pname && shapes.length) cmd += '$PRES="' + id + "," + pname + '"';  // $PRES uses the same icon numbers
     if (cmd === lastcmd) return;
     lastcmd = cmd;
     qrcode.clear();
     qrcode.makeCode(cmd);
     document.getElementById("qrtext").textContent = cmd;
-    document.getElementById("qrsize").textContent = shapes.length ? "" : "(removes custom icon " + id + ")";
+    document.getElementById("qrsize").textContent = shapes.length ? (perm ? "(permanent)" : "") :
+      "(removes " + (perm ? "permanent " : "") + "custom icon " + id + ")";
     clipcopy = "https://gopro.github.io/labs/control/set/?cmd=" + encodeURIComponent(cmd) + "&title=Custom%20Preset%20Icon%20" + id;
+  }
+
+  // preset name for $PRES: up to 16 characters, no quotes or control characters
+  function presetName() {
+    return document.getElementById("presetname").value.replace(/["'\x00-\x1f]/g, "").trim().substring(0, 16);
   }
 
   // ---------- editing ----------
@@ -505,6 +526,13 @@ updated: December 2, 2026
       sel.appendChild(o);
     });
     sel.onchange = render;
+    document.getElementById("permanent").onchange = render;
+    document.getElementById("addpreset").onchange = render;
+    document.getElementById("presetname").oninput = render;
+    function applyPreset(name) {
+      document.getElementById("addpreset").checked = name !== null;
+      if (name !== null) document.getElementById("presetname").value = name;
+    }
 
     function slider(id, apply) {
       var s = document.getElementById(id), t = document.getElementById(id + "txt");
@@ -553,6 +581,8 @@ updated: December 2, 2026
         shapes = r.shapes;
         selected = -1;
         if (validId(r.id)) document.getElementById("iconid").value = r.id;
+        document.getElementById("permanent").checked = r.perm;
+        applyPreset(r.pres);
         err.textContent = "";
         render();
       } catch (e) {
@@ -581,7 +611,7 @@ updated: December 2, 2026
     // ?icon=0:R2cIo... opens a shared design
     var q = new URLSearchParams(window.location.search).get("icon");
     if (q) {
-      try { var r = decode(q); shapes = r.shapes; if (validId(r.id)) sel.value = r.id; } catch (e) { }
+      try { var r = decode(q); shapes = r.shapes; if (validId(r.id)) sel.value = r.id; document.getElementById("permanent").checked = r.perm; applyPreset(r.pres); } catch (e) { }
     }
     if (!shapes.length) shapes = decode(DEFAULT_ICON).shapes;
     setTool("R");
