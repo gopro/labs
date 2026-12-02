@@ -247,8 +247,12 @@ updated: December 2, 2026
     }
     el("rect", { x: 0, y: 0, width: 24, height: 24, fill: "none", stroke: "#666", "stroke-width": "0.06" }, ed);
 
-    var list = draft ? shapes.concat([draft]) : shapes;
-    elements(list).forEach(function (d) { el("path", { d: d, fill: "#fff", "fill-rule": "evenodd" }, ed); });
+    // the shape being drawn or moved is shown in grey on top, so it can be seen over the other shapes
+    var moving = (drag && tool === "select" && drag.moved && selected >= 0) ? selected : -1;
+    var still = shapes.filter(function (s, i) { return i !== moving; });
+    elements(still).forEach(function (d) { el("path", { d: d, fill: "#fff", "fill-rule": "evenodd" }, ed); });
+    var active = draft || (moving >= 0 ? shapes[moving] : null);
+    if (active) el("path", { d: shapePath(active), fill: "#8c8c8c", "fill-opacity": "0.85", "fill-rule": "evenodd" }, ed);
 
     // hit areas and selection outline
     shapes.forEach(function (s, i) {
