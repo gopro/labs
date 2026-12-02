@@ -1,0 +1,592 @@
+# Custom Preset Icons
+
+<script src="../../jquery.min.js"></script>
+<script src="../../qrcodeborder.js"></script>
+<script src="../../html2canvas.min.js"></script>
+<style>
+  #iconapp { max-width: 980px; }
+  #iconapp .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  #iconapp .col { flex: 1 1 420px; min-width: 0; }
+  #iconapp .tools button, #iconapp .acts button { margin: 2px 2px; padding: 4px 10px; border: 1px solid #888; border-radius: 4px; background: #f4f4f4; cursor: pointer; }
+  #iconapp .tools button.on { background: #009FDF; color: #fff; border-color: #009FDF; }
+  #iconapp .tools button:disabled, #iconapp .acts button:disabled { opacity: 0.4; cursor: default; }
+  #iconapp #editor { width: 100%; max-width: 480px; aspect-ratio: 1; display: block; touch-action: none; background: #1b1b1b; border-radius: 6px; cursor: crosshair; user-select: none; }
+  #iconapp .preview { display: flex; gap: 16px; align-items: center; margin: 10px 0; }
+  #iconapp .preview div { background: #1b1b1b; border-radius: 6px; padding: 8px; line-height: 0; }
+  #iconapp #shapelist { list-style: none; padding: 0; margin: 6px 0; max-height: 220px; overflow-y: auto; border: 1px solid #ccc; border-radius: 4px; }
+  #iconapp #shapelist li { padding: 3px 8px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #eee; }
+  #iconapp #shapelist li.sel { background: #d9f1fb; }
+  #iconapp #shapelist li.empty { color: #888; cursor: default; font-family: inherit; }
+  #iconapp .props label { margin-right: 12px; white-space: nowrap; }
+  #iconapp .hint { color: #666; font-size: 13px; }
+  #iconapp .err { color: #c00; font-size: 13px; }
+  #qrcode_txt { max-width: 100%; }
+  #qrtext { word-break: break-all; }
+  #qrcode img, #qrcode canvas { max-width: 100%; height: auto; }
+</style>
+
+Replace the camera's preset icons with your own. Draw an icon below, then show the QR code to a Labs enabled camera. The camera builds the icon from the shapes in the QR code, saves it on the SD card and uses it in place of the built-in icon wherever that icon is shown, on the camera and on the remote. Every preset using that icon number gets your icon.
+
+<div id="iconapp">
+<div class="row">
+<div class="col">
+<div class="tools" id="tools">
+<button data-tool="select" title="Select and move shapes (arrow keys move, Delete removes)">Select</button>
+<button data-tool="R" title="Drag to draw a rectangle">Rectangle</button>
+<button data-tool="Q" title="Drag to draw a rounded rectangle">Rounded</button>
+<button data-tool="O" title="Drag from the centre to draw a circle">Circle</button>
+<button data-tool="V" title="Drag from the centre to draw an ellipse">Ellipse</button>
+<button data-tool="W" title="Drag to draw a thick line">Line</button>
+<button data-tool="P" title="Click each corner; click the first point, double click or press Enter to finish">Polygon</button>
+</div>
+<svg id="editor" viewBox="-0.5 -0.5 25 25" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="hint" id="toolhint"></div>
+</div>
+<div class="col">
+<div class="props">
+<label id="radiusrow">Corner radius <input type="range" id="radius" min="1" max="24" value="4"> <b id="radiustxt">2</b></label>
+<label id="lwidthrow">Line width <input type="range" id="lwidth" min="1" max="16" value="4"> <b id="lwidthtxt">2</b></label>
+<div><label><input type="checkbox" id="cutout"> Selected shape cuts a hole in the shape before it</label></div>
+</div>
+<div class="acts">
+<button id="undoBtn" title="Ctrl+Z">Undo</button>
+<button id="dupBtn">Duplicate</button>
+<button id="upBtn" title="Draw later (on top)">Forward</button>
+<button id="downBtn" title="Draw earlier">Back</button>
+<button id="delBtn" title="Delete key">Delete</button>
+<button id="clearBtn">Clear all</button>
+</div>
+<ul id="shapelist"></ul>
+<div class="preview">
+<div id="prevBig"></div>
+<div id="prevSmall"></div>
+<span class="hint">Preview: 72 pixels and camera size</span>
+</div>
+</div>
+</div>
+</div>
+
+**Icon to replace:** <select id="iconid"></select>
+<span class="hint">Icon 0 is the default Custom preset icon; 1, 2 and 3 are the next choices in the camera's preset icon picker. These are the same icon numbers as $PRES="n,name" uses.</span>
+
+<div id="qrcode_txt" style="width: 360px">
+  <center>
+  <div id="qrcode"></div><br>
+  <b><font color="#009FDF">GoProQR:</font></b> <code id="qrtext"></code><br>
+  <b><font color="#005CAC">Custom Preset Icon</font></b> <small id="qrsize"></small>
+  </center>
+</div>
+
+<button id="copyImg">Copy Image to Clipboard</button> <button id="saveSvg">Download SVG</button>
+<br>
+<br>
+Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
+
+**Edit an existing icon:** paste its share URL <input type="text" id="importtxt" size="40"> <button id="importBtn">Load</button> <span class="err" id="importerr"></span>
+
+**Compatibility:** Labs enabled HERO13 Black and newer with Labs firmware supporting custom preset icons
+
+updated: December 2, 2026
+
+[More features](..) for Labs enabled cameras
+
+<script>
+(function () {
+  var ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLM"; // half units 0..48
+  var MAXV = 48;
+  var OPS = "RQOVPW";
+  var NAMES = { R: "Rectangle", Q: "Rounded rectangle", O: "Circle", V: "Ellipse", P: "Polygon", W: "Line" };
+  var ICON_IDS = [0, 1, 2, 3];  // numbered as in $PRES="n,name": 0 is preset icon 18, the default Custom icon
+  var NS = "http://www.w3.org/2000/svg";
+
+  var shapes = [];      // { op, v: [half units], cut }
+  var selected = -1;
+  var tool = "R";
+  var history = [];
+  var draft = null;     // shape being drawn
+  var poly = null;      // polygon points being placed
+  var drag = null;
+  var cursor = null;
+  var qrcode = null;
+  var clipcopy = "";
+  var lastcmd = "";
+
+  var ed = document.getElementById("editor");
+
+  // ---------- geometry -> SVG (same output as the camera, labs_icon_shapes_to_svg) ----------
+  function num(h) {  // hundredths -> "12.5"
+    var neg = h < 0, v = Math.abs(h), s = (neg ? "-" : "") + Math.floor(v / 100);
+    if (v % 100) s += ("." + ("0" + (v % 100)).slice(-2)).replace(/0+$/, "");
+    return s;
+  }
+  function c2(cmd, a, b) { return cmd + num(a * 50) + " " + num(b * 50); }
+  function arc(rx, ry, large, dx, dy) { return c2("a", rx, ry) + (large ? " 0 1 1 " : " 0 0 1 ") + num(dx * 50) + " " + num(dy * 50); }
+  function rnd(f) { return f < 0 ? Math.ceil(f - 0.5) : Math.floor(f + 0.5); }
+
+  function shapePath(s) {
+    var v = s.v, d = "";
+    switch (s.op) {
+      case "R":
+        return c2("M", v[0], v[1]) + "h" + num(v[2] * 50) + "v" + num(v[3] * 50) + "h" + num(-v[2] * 50) + "z";
+      case "Q": {
+        var w = v[2], h = v[3], r = v[4];
+        if (r * 2 > w) r = Math.floor(w / 2);
+        if (r * 2 > h) r = Math.floor(h / 2);
+        d = c2("M", v[0] + r, v[1]) + "h" + num((w - 2 * r) * 50);
+        if (r) d += arc(r, r, 0, r, r);
+        d += "v" + num((h - 2 * r) * 50);
+        if (r) d += arc(r, r, 0, -r, r);
+        d += "h" + num(-(w - 2 * r) * 50);
+        if (r) d += arc(r, r, 0, -r, -r);
+        d += "v" + num(-(h - 2 * r) * 50);
+        if (r) d += arc(r, r, 0, r, -r);
+        return d + "z";
+      }
+      case "O":
+      case "V": {
+        var rx = v[2], ry = s.op === "O" ? v[2] : v[3];
+        return c2("M", v[0] - rx, v[1]) + arc(rx, ry, 1, 2 * rx, 0) + arc(rx, ry, 1, -2 * rx, 0) + "z";
+      }
+      case "P":
+        d = c2("M", v[0], v[1]);
+        for (var k = 2; k < v.length; k += 2) d += c2("L", v[k], v[k + 1]);
+        return d + "z";
+      case "W": {
+        var dx = v[2] - v[0], dy = v[3] - v[1], len = Math.sqrt(dx * dx + dy * dy), half = v[4] * 0.5, px = 0, py = 0;
+        if (len > 0) { px = rnd(-dy / len * half * 50); py = rnd(dx / len * half * 50); }
+        return "M" + num(v[0] * 50 + px) + " " + num(v[1] * 50 + py) + "L" + num(v[2] * 50 + px) + " " + num(v[3] * 50 + py) +
+               "L" + num(v[2] * 50 - px) + " " + num(v[3] * 50 - py) + "L" + num(v[0] * 50 - px) + " " + num(v[1] * 50 - py) + "z";
+      }
+    }
+    return "";
+  }
+
+  // path elements: a cut-out shape joins the element of the shape before it (even-odd fill makes the hole)
+  function elements(list) {
+    var out = [];
+    list.forEach(function (s, i) {
+      var d = shapePath(s);
+      if (s.cut && out.length) out[out.length - 1] += " " + d;
+      else out.push(d);
+    });
+    return out;
+  }
+
+  function svgDoc(list) {
+    var t = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">\n';
+    elements(list).forEach(function (d) { t += '<path fill="#FFFFFF" fill-rule="evenodd" d="' + d + '"/>\n'; });
+    return t + "</svg>\n";
+  }
+
+  // ---------- QR text ----------
+  function encode(list) {
+    return list.map(function (s, i) {
+      return (s.cut && i > 0 ? "X" : "") + s.op + s.v.map(function (c) { return ALPHA.charAt(c); }).join("");
+    }).join("");
+  }
+
+  function decode(text) {  // share URL, "$ICON=\"0:...\"", "0:..." or just shapes
+    var t = text.trim(), id = null, m;
+    if (/^https?:\/\//i.test(t)) {
+      var u = new URL(t);
+      t = u.searchParams.get("cmd") || u.searchParams.get("icon") || "";
+    }
+    m = t.match(/^[$*!]?M?ICON\s*=\s*["'](.*)["']$/i) || t.match(/^oMICON\s*=\s*["'](.*)["']$/);
+    if (m) t = m[1];
+    m = t.match(/^(\d{1,3}):(.*)$/);
+    if (m) { id = parseInt(m[1], 10); t = m[2]; }
+    var list = [], i = 0, cut = false;
+    t = t.replace(/\s+/g, "");
+    while (i < t.length) {
+      var op = t.charAt(i);
+      if (op === "X") {
+        if (!list.length || cut) throw "unexpected X at " + (i + 1);
+        cut = true; i++; continue;
+      }
+      if (OPS.indexOf(op) < 0) throw "unknown shape '" + op + "' at " + (i + 1);
+      var start = i, v = [];
+      for (i++; i < t.length && ALPHA.indexOf(t.charAt(i)) >= 0; i++) v.push(ALPHA.indexOf(t.charAt(i)));
+      var n = v.length;
+      if ((op === "R" && n !== 4) || (op === "Q" && n !== 5) || (op === "O" && n !== 3) || (op === "V" && n !== 4) ||
+          (op === "W" && n !== 5) || (op === "P" && (n < 6 || n % 2 || n > 64)))
+        throw NAMES[op] + " at " + (start + 1) + " has the wrong number of values";
+      list.push({ op: op, v: v, cut: cut });
+      cut = false;
+    }
+    if (cut) throw "X at the end";
+    return { id: id, shapes: list };
+  }
+
+  // starting icon: anamorphic frame with squeeze arrows (half units)
+  var DEFAULT_ICON = "R2cIoXR6gAg" + "Pao gj gt" + "PCo wj wt" + "Rimc4";
+  function validId(id) { return id !== null && ICON_IDS.indexOf(id) >= 0; }
+
+  // ---------- editor drawing ----------
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function render() {
+    while (ed.firstChild) ed.removeChild(ed.firstChild);
+    var grid = el("g", { stroke: "#333", "stroke-width": "0.04" }, ed);
+    for (var i = 0; i <= 24; i++) {
+      var col = (i % 6 === 0) ? "#4a4a4a" : "#2e2e2e";
+      el("line", { x1: i, y1: 0, x2: i, y2: 24, stroke: col }, grid);
+      el("line", { x1: 0, y1: i, x2: 24, y2: i, stroke: col }, grid);
+    }
+    el("rect", { x: 0, y: 0, width: 24, height: 24, fill: "none", stroke: "#666", "stroke-width": "0.06" }, ed);
+
+    var list = draft ? shapes.concat([draft]) : shapes;
+    elements(list).forEach(function (d) { el("path", { d: d, fill: "#fff", "fill-rule": "evenodd" }, ed); });
+
+    // hit areas and selection outline
+    shapes.forEach(function (s, i) {
+      var p = el("path", { d: shapePath(s), fill: "transparent", stroke: i === selected ? "#009FDF" : "none",
+                           "stroke-width": "0.15", "stroke-dasharray": s.cut ? "0.4 0.25" : "none", "data-i": i }, ed);
+      p.style.cursor = tool === "select" ? "move" : "crosshair";
+    });
+
+    if (poly && poly.length) {
+      var pts = poly.map(function (p) { return p[0] / 2 + "," + p[1] / 2; });
+      if (cursor) pts.push(cursor[0] / 2 + "," + cursor[1] / 2);
+      el("polyline", { points: pts.join(" "), fill: "rgba(0,159,223,0.25)", stroke: "#009FDF", "stroke-width": "0.12" }, ed);
+      el("circle", { cx: poly[0][0] / 2, cy: poly[0][1] / 2, r: 0.45, fill: "none", stroke: "#009FDF", "stroke-width": "0.12" }, ed);
+    }
+    if (cursor && tool !== "select")
+      el("circle", { cx: cursor[0] / 2, cy: cursor[1] / 2, r: 0.18, fill: "#009FDF" }, ed);
+
+    renderList();
+    renderPreview();
+    updateButtons();
+    updateQR();
+  }
+
+  function renderList() {
+    var ul = document.getElementById("shapelist");
+    ul.innerHTML = "";
+    if (!shapes.length) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No shapes yet. Pick a tool and draw on the grid.";
+      ul.appendChild(li);
+      return;
+    }
+    shapes.forEach(function (s, i) {
+      var li = document.createElement("li");
+      li.className = i === selected ? "sel" : "";
+      li.textContent = (i + 1) + ". " + NAMES[s.op] + (s.cut && i > 0 ? " (cut-out)" : "");
+      li.onclick = function () { selected = i; setTool("select"); render(); };
+      ul.appendChild(li);
+    });
+  }
+
+  function renderPreview() {
+    var doc = svgDoc(shapes);
+    document.getElementById("prevBig").innerHTML = doc.replace('width="24" height="24"', 'width="72" height="72"');
+    document.getElementById("prevSmall").innerHTML = doc;
+  }
+
+  function updateButtons() {
+    var has = selected >= 0;
+    document.getElementById("undoBtn").disabled = !history.length;
+    document.getElementById("dupBtn").disabled = !has;
+    document.getElementById("delBtn").disabled = !has;
+    document.getElementById("upBtn").disabled = !has || selected >= shapes.length - 1;
+    document.getElementById("downBtn").disabled = !has || selected <= 0;
+    document.getElementById("clearBtn").disabled = !shapes.length;
+    var cut = document.getElementById("cutout");
+    cut.disabled = !has || selected === 0;
+    cut.checked = has && selected > 0 && !!shapes[selected].cut;
+
+    // corner radius / line width only when drawing or editing a shape that uses them
+    var sop = has ? shapes[selected].op : "";
+    showSlider("radius", tool === "Q" || sop === "Q", sop === "Q" ? shapes[selected].v[4] : null);
+    showSlider("lwidth", tool === "W" || sop === "W", sop === "W" ? shapes[selected].v[4] : null);
+  }
+  function showSlider(id, show, value) {
+    document.getElementById(id + "row").style.display = show ? "" : "none";
+    if (value !== null) {
+      document.getElementById(id).value = value;
+      document.getElementById(id + "txt").textContent = value / 2;
+    }
+  }
+
+  function updateQR() {
+    var id = document.getElementById("iconid").value;
+    var cmd = '$ICON="' + id + ":" + encode(shapes) + '"';
+    if (cmd === lastcmd) return;
+    lastcmd = cmd;
+    qrcode.clear();
+    qrcode.makeCode(cmd);
+    document.getElementById("qrtext").textContent = cmd;
+    document.getElementById("qrsize").textContent = shapes.length ? "" : "(removes custom icon " + id + ")";
+    clipcopy = "https://gopro.github.io/labs/control/set/?cmd=" + encodeURIComponent(cmd) + "&title=Custom%20Preset%20Icon%20" + id;
+  }
+
+  // ---------- editing ----------
+  function save() {
+    history.push(JSON.stringify(shapes));
+    if (history.length > 100) history.shift();
+  }
+  function undo() {
+    if (!history.length) return;
+    shapes = JSON.parse(history.pop());
+    if (selected >= shapes.length) selected = shapes.length - 1;
+    render();
+  }
+
+  function posIdx(s) {  // indices of x,y coordinates (others are sizes)
+    if (s.op === "P") return s.v.map(function (_, i) { return i; });
+    if (s.op === "W") return [0, 1, 2, 3];
+    return [0, 1];
+  }
+  function move(i, dx, dy) {
+    var s = shapes[i], idx = posIdx(s), lo = -1e9, hi = 1e9, loy = -1e9, hiy = 1e9;
+    idx.forEach(function (k) {
+      if (k % 2 === 0) { lo = Math.max(lo, -s.v[k]); hi = Math.min(hi, MAXV - s.v[k]); }
+      else { loy = Math.max(loy, -s.v[k]); hiy = Math.min(hiy, MAXV - s.v[k]); }
+    });
+    dx = Math.max(lo, Math.min(hi, dx));
+    dy = Math.max(loy, Math.min(hiy, dy));
+    idx.forEach(function (k) { s.v[k] += (k % 2 === 0) ? dx : dy; });
+  }
+
+  function clampv(x) { return Math.max(0, Math.min(MAXV, Math.round(x))); }
+  function svgPoint(evt) {
+    var pt = ed.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    var p = pt.matrixTransform(ed.getScreenCTM().inverse());
+    return [clampv(p.x * 2), clampv(p.y * 2)];
+  }
+
+  function makeShape(op, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    switch (op) {
+      case "R":
+      case "Q": {
+        var x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(dx), h = Math.abs(dy);
+        if (!w || !h) return null;
+        var v = [x, y, w, h];
+        if (op === "Q") v.push(+document.getElementById("radius").value);
+        return { op: op, v: v, cut: false };
+      }
+      case "O": {
+        var r = clampv(Math.sqrt(dx * dx + dy * dy));
+        return r ? { op: "O", v: [a[0], a[1], r], cut: false } : null;
+      }
+      case "V":
+        return (dx && dy) ? { op: "V", v: [a[0], a[1], Math.abs(dx), Math.abs(dy)], cut: false } : null;
+      case "W":
+        return (dx || dy) ? { op: "W", v: [a[0], a[1], b[0], b[1], +document.getElementById("lwidth").value], cut: false } : null;
+    }
+    return null;
+  }
+
+  function finishPoly() {
+    if (poly && poly.length >= 3) {
+      save();
+      var v = [];
+      poly.forEach(function (p) { v.push(p[0], p[1]); });
+      shapes.push({ op: "P", v: v, cut: false });
+      selected = shapes.length - 1;
+    }
+    poly = null;
+    render();
+  }
+
+  ed.addEventListener("pointerdown", function (evt) {
+    var p = svgPoint(evt);
+    if (tool === "select") {
+      var hit = evt.target.getAttribute && evt.target.getAttribute("data-i");
+      selected = hit !== null && hit !== undefined ? +hit : -1;
+      if (selected >= 0) {
+        save();
+        drag = { last: p, moved: false };
+        ed.setPointerCapture(evt.pointerId);
+      }
+      render();
+      return;
+    }
+    if (tool === "P") {
+      if (!poly) poly = [];
+      var f = poly[0];
+      if (poly.length >= 3 && Math.abs(f[0] - p[0]) <= 1 && Math.abs(f[1] - p[1]) <= 1) { finishPoly(); return; }
+      if (poly.length < 32) {
+        var l = poly[poly.length - 1];
+        if (!l || l[0] !== p[0] || l[1] !== p[1]) poly.push(p);
+      }
+      render();
+      return;
+    }
+    drag = { start: p };
+    ed.setPointerCapture(evt.pointerId);
+  });
+
+  ed.addEventListener("pointermove", function (evt) {
+    cursor = svgPoint(evt);
+    if (drag && tool === "select" && selected >= 0) {
+      var dx = cursor[0] - drag.last[0], dy = cursor[1] - drag.last[1];
+      if (dx || dy) { move(selected, dx, dy); drag.last = cursor; drag.moved = true; }
+    } else if (drag && drag.start) {
+      draft = makeShape(tool, drag.start, cursor);
+    }
+    render();
+  });
+
+  ed.addEventListener("pointerup", function (evt) {
+    if (drag && tool === "select") {
+      if (!drag.moved) history.pop();  // a click, not a move
+    } else if (drag && drag.start) {
+      var s = makeShape(tool, drag.start, svgPoint(evt));
+      if (s) { save(); shapes.push(s); selected = shapes.length - 1; }
+    }
+    drag = null;
+    draft = null;
+    render();
+  });
+  ed.addEventListener("pointerleave", function () { if (!drag) { cursor = null; render(); } });
+  ed.addEventListener("dblclick", function () { if (tool === "P") finishPoly(); });
+
+  document.addEventListener("keydown", function (evt) {
+    var t = evt.target.tagName;
+    if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") return;
+    if ((evt.ctrlKey || evt.metaKey) && evt.key === "z") { undo(); evt.preventDefault(); return; }
+    if (tool === "P" && poly) {
+      if (evt.key === "Enter") { finishPoly(); evt.preventDefault(); }
+      if (evt.key === "Escape") { poly = null; render(); }
+      return;
+    }
+    if (selected < 0) return;
+    var step = evt.shiftKey ? 2 : 1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[evt.key];
+    if (d) { save(); move(selected, d[0], d[1]); render(); evt.preventDefault(); }
+    else if (evt.key === "Delete" || evt.key === "Backspace") { del(); evt.preventDefault(); }
+  });
+
+  function del() {
+    if (selected < 0) return;
+    save();
+    shapes.splice(selected, 1);
+    if (shapes.length && shapes[0].cut) shapes[0].cut = false;
+    selected = Math.min(selected, shapes.length - 1);
+    render();
+  }
+
+  var HINTS = {
+    select: "Click a shape to select it, drag to move. Arrow keys move by 0.5 (Shift: 1), Delete removes it.",
+    R: "Drag to draw a rectangle.", Q: "Drag to draw a rounded rectangle; set the corner radius first.",
+    O: "Drag from the centre outwards.", V: "Drag from the centre to a corner of the ellipse.",
+    W: "Drag from one end to the other; set the line width first.",
+    P: "Click each corner. Click the first point, double click or press Enter to finish; Esc cancels."
+  };
+  function setTool(t) {
+    if (poly && t !== "P") poly = null;
+    tool = t;
+    Array.prototype.forEach.call(document.querySelectorAll("#tools button"), function (b) {
+      b.className = b.getAttribute("data-tool") === t ? "on" : "";
+    });
+    document.getElementById("toolhint").textContent = HINTS[t];
+    render();
+  }
+
+  // ---------- controls ----------
+  function setup() {
+    Array.prototype.forEach.call(document.querySelectorAll("#tools button"), function (b) {
+      b.onclick = function () { setTool(b.getAttribute("data-tool")); };
+    });
+
+    var sel = document.getElementById("iconid");
+    ICON_IDS.forEach(function (id, i) {
+      var o = document.createElement("option");
+      o.value = id;
+      o.textContent = "Icon " + id + (i === 0 ? " (default Custom icon)" : "");
+      sel.appendChild(o);
+    });
+    sel.onchange = render;
+
+    function slider(id, apply) {
+      var s = document.getElementById(id), t = document.getElementById(id + "txt");
+      s.oninput = function () {
+        t.textContent = s.value / 2;
+        var sh = shapes[selected];
+        if (sh && apply(sh)) render();
+      };
+      s.onchange = function () { save(); };
+      t.textContent = s.value / 2;
+    }
+    slider("radius", function (sh) { if (sh.op !== "Q") return false; sh.v[4] = +document.getElementById("radius").value; return true; });
+    slider("lwidth", function (sh) { if (sh.op !== "W") return false; sh.v[4] = +document.getElementById("lwidth").value; return true; });
+
+    document.getElementById("cutout").onchange = function () {
+      if (selected > 0) { save(); shapes[selected].cut = this.checked; render(); }
+    };
+    document.getElementById("undoBtn").onclick = undo;
+    document.getElementById("delBtn").onclick = del;
+    document.getElementById("clearBtn").onclick = function () { save(); shapes = []; selected = -1; render(); };
+    document.getElementById("dupBtn").onclick = function () {
+      if (selected < 0) return;
+      save();
+      var c = JSON.parse(JSON.stringify(shapes[selected]));
+      c.cut = false;
+      shapes.splice(selected + 1, 0, c);
+      selected++;
+      move(selected, 2, 2);
+      render();
+    };
+    function swap(a, b) {
+      save();
+      var t = shapes[a]; shapes[a] = shapes[b]; shapes[b] = t;
+      if (shapes[0].cut) shapes[0].cut = false;
+      selected = b;
+      render();
+    }
+    document.getElementById("upBtn").onclick = function () { if (selected >= 0 && selected < shapes.length - 1) swap(selected, selected + 1); };
+    document.getElementById("downBtn").onclick = function () { if (selected > 0) swap(selected, selected - 1); };
+
+    document.getElementById("importBtn").onclick = function () {
+      var err = document.getElementById("importerr");
+      try {
+        var r = decode(document.getElementById("importtxt").value);
+        save();
+        shapes = r.shapes;
+        selected = -1;
+        if (validId(r.id)) document.getElementById("iconid").value = r.id;
+        err.textContent = "";
+        render();
+      } catch (e) {
+        err.textContent = "Could not load: " + e;
+      }
+    };
+
+    document.getElementById("saveSvg").onclick = function () {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([svgDoc(shapes)], { type: "image/svg+xml" }));
+      a.download = "ICON" + (18 + +document.getElementById("iconid").value) + ".SVG";  // the camera's file name for icon n
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    };
+    document.getElementById("copyBtn").onclick = function () {
+      navigator.clipboard.writeText(clipcopy).catch(function (e) { alert("Error in copying text: " + e); });
+    };
+    document.getElementById("copyImg").onclick = function () {
+      html2canvas(document.querySelector("#qrcode_txt")).then(function (canvas) {
+        canvas.toBlob(function (blob) { navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); });
+      });
+    };
+
+    qrcode = new QRCode(document.getElementById("qrcode"), { text: '$ICON="0:"', width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+
+    // ?icon=0:R2cIo... opens a shared design
+    var q = new URLSearchParams(window.location.search).get("icon");
+    if (q) {
+      try { var r = decode(q); shapes = r.shapes; if (validId(r.id)) sel.value = r.id; } catch (e) { }
+    }
+    if (!shapes.length) shapes = decode(DEFAULT_ICON).shapes;
+    setTool("R");
+  }
+
+  setup();
+})();
+</script>
