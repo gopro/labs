@@ -227,7 +227,7 @@ updated: December 2, 2026
   }
 
   // starting icon: anamorphic frame with squeeze arrows (half units)
-  var DEFAULT_ICON = "R228mXQ4a481R2o8mXQ4u481Ra2AmXQa3zk1RaoAmXQapzk1";
+  var DEFAULT_ICON = "R228mXQ48481Ra2BmXQa4zj1R2o8mXQ4u481RaoBmXQapzj1";
   function validId(id) { return id !== null && ICON_IDS.indexOf(id) >= 0; }
 
   // ---------- editor drawing ----------
