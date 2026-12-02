@@ -25,7 +25,7 @@
   #qrcode img, #qrcode canvas { max-width: 100%; height: auto; }
 </style>
 
-Replace the camera's preset icons with your own. Draw an icon below, then show the QR code to a Labs enabled camera. The camera builds the icon from the shapes in the QR code, saves it on the SD card and uses it in place of the built-in icon wherever that icon is shown, on the camera and on the remote. Every preset using that icon number gets your icon.
+Replace the camera's preset icons with your own. Draw an icon below, then show the QR code to a Labs enabled camera. The new icon is saved it on the SD card.
 
 <div id="iconapp">
 <div class="row">
@@ -67,7 +67,6 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 </div>
 
 **Icon to replace:** <select id="iconid"></select>
-<span class="hint">Icon 0 is the default Custom preset icon; 1, 2 and 3 are the next choices in the camera's preset icon picker. These are the same icon numbers as $PRES="n,name" uses.</span>
 
 <div id="qrcode_txt" style="width: 360px">
   <center>
@@ -79,9 +78,9 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
 <span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
-<span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. If a preset with this name already exists, it is selected instead.<br></span>
+<span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
-<span class="hint">A permanent icon is kept in the camera, so it returns after a reboot and with any SD card. An icon file on the SD card still takes priority. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
+<span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
 
 <button id="copyImg">Copy Image to Clipboard</button> <button id="saveSvg">Download SVG</button>
 <br>
@@ -90,7 +89,7 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
 
 **Edit an existing icon:** paste its share URL <input type="text" id="importtxt" size="40"> <button id="importBtn">Load</button> <span class="err" id="importerr"></span>
 
-**Compatibility:** Labs enabled HERO13 Black and newer with Labs firmware supporting custom preset icons
+**Compatibility:** Labs enabled Mission series cameras
 
 updated: December 2, 2026
 
