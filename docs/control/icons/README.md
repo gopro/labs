@@ -46,7 +46,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <div class="props">
 <label id="radiusrow">Corner radius <input type="range" id="radius" min="1" max="24" value="4"> <b id="radiustxt">2</b></label>
 <label id="lwidthrow">Line width <input type="range" id="lwidth" min="1" max="16" value="4"> <b id="lwidthtxt">2</b></label>
-<div><label><input type="checkbox" id="cutout"> Selected shape cuts a hole in the shape before it</label></div>
+<div><label><input type="checkbox" id="cutout"> Cut-out</label> <span class="hint">cuts a hole in the shape before it: the next shape you draw, or in Select, the selected shape</span></div>
 </div>
 <div class="acts">
 <button id="undoBtn" title="Ctrl+Z">Undo</button>
@@ -106,6 +106,7 @@ updated: December 2, 2026
 
   var shapes = [];      // { op, v: [half units], cut }
   var selected = -1;
+  var cutDraw = false;  // the cut-out box is ticked: new shapes are drawn as cut-outs
   var tool = "R";
   var history = [];
   var draft = null;     // shape being drawn
@@ -252,7 +253,9 @@ updated: December 2, 2026
     var still = shapes.filter(function (s, i) { return i !== moving; });
     elements(still).forEach(function (d) { el("path", { d: d, fill: "#fff", "fill-rule": "evenodd" }, ed); });
     var active = draft || (moving >= 0 ? shapes[moving] : null);
-    if (active) el("path", { d: shapePath(active), fill: "#8c8c8c", "fill-opacity": "0.85", "fill-rule": "evenodd" }, ed);
+    // a cut-out being drawn or moved is much darker
+    var activeCut = draft ? newCut() : (moving > 0 && !!shapes[moving].cut);
+    if (active) el("path", { d: shapePath(active), fill: activeCut ? "#262626" : "#8c8c8c", "fill-opacity": activeCut ? "0.95" : "0.85", "fill-rule": "evenodd" }, ed);
 
     // hit areas and selection outline
     shapes.forEach(function (s, i) {
@@ -310,8 +313,10 @@ updated: December 2, 2026
     document.getElementById("downBtn").disabled = !has || selected <= 0;
     document.getElementById("clearBtn").disabled = !shapes.length;
     var cut = document.getElementById("cutout");
-    cut.disabled = !has || selected === 0;
-    cut.checked = has && selected > 0 && !!shapes[selected].cut;
+    // the box edits the selected shape, and sets whether the next drawn shape is a cut-out
+    var drawing = tool !== "select";
+    cut.disabled = has ? (selected === 0 && !(drawing && shapes.length)) : !(drawing && shapes.length);
+    cut.checked = has && !drawing ? (selected > 0 && !!shapes[selected].cut) : cutDraw;
 
     // corner radius / line width only when drawing or editing a shape that uses them
     var sop = has ? shapes[selected].op : "";
@@ -409,12 +414,15 @@ updated: December 2, 2026
     return null;
   }
 
+  // a new shape is a cut-out when the box is ticked and there is a shape before it to cut
+  function newCut() { return cutDraw && shapes.length > 0; }
+
   function finishPoly() {
     if (poly && poly.length >= 3) {
       save();
       var v = [];
       poly.forEach(function (p) { v.push(p[0], p[1]); });
-      shapes.push({ op: "P", v: v, cut: false });
+      shapes.push({ op: "P", v: v, cut: newCut() });
       selected = shapes.length - 1;
     }
     poly = null;
@@ -465,7 +473,7 @@ updated: December 2, 2026
       if (!drag.moved) history.pop();  // a click, not a move
     } else if (drag && drag.start) {
       var s = makeShape(tool, drag.start, svgPoint(evt));
-      if (s) { save(); shapes.push(s); selected = shapes.length - 1; }
+      if (s) { save(); s.cut = newCut(); shapes.push(s); selected = shapes.length - 1; }
     }
     drag = null;
     draft = null;
@@ -551,7 +559,9 @@ updated: December 2, 2026
     slider("lwidth", function (sh) { if (sh.op !== "W") return false; sh.v[4] = +document.getElementById("lwidth").value; return true; });
 
     document.getElementById("cutout").onchange = function () {
-      if (selected > 0) { save(); shapes[selected].cut = this.checked; render(); }
+      if (tool !== "select") cutDraw = this.checked;  // drawing: applies to the next shape
+      else if (selected > 0) { save(); shapes[selected].cut = this.checked; }
+      render();
     };
     document.getElementById("undoBtn").onclick = undo;
     document.getElementById("delBtn").onclick = del;
