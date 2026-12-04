@@ -561,7 +561,7 @@ updated: December 2, 2026
     ICON_IDS.forEach(function (id, i) {
       var o = document.createElement("option");
       o.value = id;
-      o.textContent = "Icon " + id + (i === 0 ? " (default Custom icon)" : "");
+      o.textContent = "Icon " + id;
       sel.appendChild(o);
     });
     sel.onchange = render;
