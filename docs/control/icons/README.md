@@ -105,7 +105,7 @@ updated: December 2, 2026
   var MAXV = 48;
   var OPS = "RQOVPW";
   var NAMES = { R: "Rectangle", Q: "Rounded rectangle", O: "Circle", V: "Ellipse", P: "Polygon", W: "Line" };
-  var ICON_IDS = [0, 1, 2, 3, 4, 5, 6, 7];  // numbered as in $PRES="n,name": 0 is preset icon 18, the default Custom icon
+  var ICON_IDS = [0, 1, 2, 3, 4, 5, 6, 7];  // 0 is preset icon 18, the default Custom icon; "" (Auto) lets the camera pick
   var NS = "http://www.w3.org/2000/svg";
 
   var shapes = [];      // { op, v: [half units], cut }
@@ -195,7 +195,7 @@ updated: December 2, 2026
     }).join("");
   }
 
-  function decode(text) {  // share URL, "$ICON=\"0:...\"", "0:..." or just shapes
+  function decode(text) {  // share URL, "$ICON=\"0:...:Name\"", "0:...", ":..." (Auto) or just shapes
     var t = text.trim(), id = null, m;
     if (/^https?:\/\//i.test(t)) {
       var u = new URL(t);
@@ -208,8 +208,13 @@ updated: December 2, 2026
     var perm = /^(\*|!M)ICON/i.test(t);
     m = t.match(/^[$*!]?M?ICON\s*=\s*["'](.*)["']$/i) || t.match(/^oMICON\s*=\s*["'](.*)["']$/);
     if (m) t = m[1];
-    m = t.match(/^(\d{1,3}):(.*)$/);
-    if (m) { id = parseInt(m[1], 10); t = m[2]; }
+    m = t.match(/^(\d{1,3})?:(.*)$/);
+    if (m) {
+      id = m[1] !== undefined ? parseInt(m[1], 10) : "";  // "" is Auto
+      t = m[2];
+      var c = t.indexOf(":");
+      if (c >= 0) { pres = t.slice(c + 1); t = t.slice(0, c); }  // "...:Preset Name"
+    }
     var list = [], i = 0, cut = false;
     t = t.replace(/\s+/g, "");
     while (i < t.length) {
@@ -234,7 +239,7 @@ updated: December 2, 2026
 
   // starting icon: anamorphic frame with squeeze arrows (half units)
   var DEFAULT_ICON = "R228mXQ48481Ra2BmXQa4zj1R2o8mXQ4u481RaoBmXQapzj1";
-  function validId(id) { return id !== null && ICON_IDS.indexOf(id) >= 0; }
+  function validId(id) { return id === "" || (id !== null && ICON_IDS.indexOf(id) >= 0); }
 
   // ---------- editor drawing ----------
   function el(name, attrs, parent) {
@@ -338,18 +343,18 @@ updated: December 2, 2026
   }
 
   function updateQR() {
-    var id = document.getElementById("iconid").value;
+    var id = document.getElementById("iconid").value;  // "" is Auto
+    var auto = id === "";
     var perm = document.getElementById("permanent").checked;
-    var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + '"';
     var addp = document.getElementById("addpreset").checked;
     document.getElementById("presetrow").style.display = addp ? "" : "none";
     document.getElementById("presethint").style.display = addp ? "" : "none";
     document.getElementById("pcmdrow").style.display = addp ? "" : "none";
     var pname = presetName();
     var withPreset = addp && pname && shapes.length;
-    document.getElementById("qrlabel").textContent = withPreset ? "Labs Preset: " + pname : "Labs Preset Icon";
+    document.getElementById("qrlabel").textContent = withPreset ? "GoPro Labs Preset: " + pname : "Custom Preset Icon";
+    var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + (withPreset ? ":" + pname : "") + '"';
     if (withPreset) {
-      cmd += '$PRES="' + id + "," + pname + '"';  // $PRES uses the same icon numbers
       var pcmd = presetCmd();
       if (pcmd) cmd += '$PCMD="' + pcmd + '"';
     }
@@ -359,8 +364,9 @@ updated: December 2, 2026
     qrcode.makeCode(cmd);
     document.getElementById("qrtext").textContent = cmd;
     document.getElementById("qrsize").textContent = shapes.length ? (perm ? "(permanent)" : "") :
+      auto ? "(no shapes: the camera rejects this)" :
       "(removes " + (perm ? "permanent " : "") + "custom icon " + id + ")";
-    clipcopy = "https://gopro.github.io/labs/control/set/?cmd=" + encodeURIComponent(cmd) + "&title=Custom%20Preset%20Icon%20" + id;
+    clipcopy = "https://gopro.github.io/labs/control/set/?cmd=" + encodeURIComponent(cmd) + "&title=Custom%20Preset%20Icon%20" + (auto ? "Auto" : id);
   }
 
   // preset name for $PRES: up to 16 characters, no quotes or control characters
@@ -548,6 +554,10 @@ updated: December 2, 2026
     });
 
     var sel = document.getElementById("iconid");
+    var ao = document.createElement("option");
+    ao.value = "";
+    ao.textContent = "Auto";
+    sel.appendChild(ao);
     ICON_IDS.forEach(function (id, i) {
       var o = document.createElement("option");
       o.value = id;
@@ -626,7 +636,8 @@ updated: December 2, 2026
     document.getElementById("saveSvg").onclick = function () {
       var a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([svgDoc(shapes)], { type: "image/svg+xml" }));
-      a.download = "ICON" + (18 + +document.getElementById("iconid").value) + ".SVG";  // the camera's file name for icon n
+      var sid = document.getElementById("iconid").value;
+      a.download = sid === "" ? "ICON.SVG" : "ICON" + (18 + +sid) + ".SVG";  // the camera's file name for icon n
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     };
@@ -639,7 +650,7 @@ updated: December 2, 2026
       });
     };
 
-    qrcode = new QRCode(document.getElementById("qrcode"), { text: '$ICON="0:"', width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+    qrcode = new QRCode(document.getElementById("qrcode"), { text: '$ICON=":"', width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
 
     // ?icon=0:R2cIo... opens a shared design
     var q = new URLSearchParams(window.location.search).get("icon");
