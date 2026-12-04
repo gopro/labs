@@ -347,7 +347,7 @@ updated: December 2, 2026
     document.getElementById("pcmdrow").style.display = addp ? "" : "none";
     var pname = presetName();
     var withPreset = addp && pname && shapes.length;
-    document.getElementById("qrlabel").textContent = withPreset ? "GoPro Labs Preset: " + pname : "Custom Preset Icon";
+    document.getElementById("qrlabel").textContent = withPreset ? "Labs Preset: " + pname : "Labs Preset Icon";
     if (withPreset) {
       cmd += '$PRES="' + id + "," + pname + '"';  // $PRES uses the same icon numbers
       var pcmd = presetCmd();
