@@ -101,7 +101,7 @@ updated: December 2, 2026
   var MAXV = 48;
   var OPS = "RQOVPW";
   var NAMES = { R: "Rectangle", Q: "Rounded rectangle", O: "Circle", V: "Ellipse", P: "Polygon", W: "Line" };
-  var ICON_IDS = [0, 1, 2, 3];  // numbered as in $PRES="n,name": 0 is preset icon 18, the default Custom icon
+  var ICON_IDS = [0, 1, 2, 3, 4, 5, 6, 7];  // numbered as in $PRES="n,name": 0 is preset icon 18, the default Custom icon
   var NS = "http://www.w3.org/2000/svg";
 
   var shapes = [];      // { op, v: [half units], cut }
@@ -369,7 +369,7 @@ updated: December 2, 2026
 
   function posIdx(s) {  // indices of x,y coordinates (others are sizes)
     if (s.op === "P") return s.v.map(function (_, i) { return i; });
-    if (s.op === "W") return [0, 1, 2, 3];
+    if (s.op === "W") return [0, 1, 2, 3, 4, 5, 6, 7];
     return [0, 1];
   }
   function move(i, dx, dy) {
