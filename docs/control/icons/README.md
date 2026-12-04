@@ -75,7 +75,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
   <center>
   <div id="qrcode"></div><br>
   <b><font color="#009FDF">GoProQR:</font></b> <code id="qrtext"></code><br>
-  <b><font color="#005CAC">Custom Preset Icon</font></b> <small id="qrsize"></small>
+  <b><font color="#005CAC" id="qrlabel">Custom Preset Icon</font></b> <small id="qrsize"></small>
   </center>
 </div>
 
@@ -346,7 +346,9 @@ updated: December 2, 2026
     document.getElementById("presethint").style.display = addp ? "" : "none";
     document.getElementById("pcmdrow").style.display = addp ? "" : "none";
     var pname = presetName();
-    if (addp && pname && shapes.length) {
+    var withPreset = addp && pname && shapes.length;
+    document.getElementById("qrlabel").textContent = withPreset ? "GoPro Labs Preset: " + pname : "Custom Preset Icon";
+    if (withPreset) {
       cmd += '$PRES="' + id + "," + pname + '"';  // $PRES uses the same icon numbers
       var pcmd = presetCmd();
       if (pcmd) cmd += '$PCMD="' + pcmd + '"';
