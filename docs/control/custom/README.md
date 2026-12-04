@@ -297,6 +297,7 @@ Install from: [![google play](../google-play-small.png)](https://play.google.com
       </div>
 	  &nbsp;&nbsp;&nbsp;&nbsp;Preset name: <input type="text" id="newpres" value="Labs-"><br>
 	  &nbsp;&nbsp;&nbsp;&nbsp;<input type="checkbox" id="pdel" value=""> <label for="pdel">delete custom preset</label><br>
+	  &nbsp;&nbsp;&nbsp;&nbsp;Custom Labs Settings: <input type="text" id="pcmd" value=""><br>
    </div>
 </div>
 <input type="checkbox" id="sm" value="oSM"> <label for="sm">Spot Metering<sup>10-13</sup></label><br>
@@ -618,6 +619,7 @@ var id = 0;
 var icon_num = 0;
 var last_icon_num = 0;
 var newpresent = "";
+var presetcmd = "";
 
 function id5() {  // 5 characters, so up to 17-bit ID
   return ([1111]+1).replace(/1/g, c =>
@@ -958,6 +960,14 @@ function startTime() {
 		else
 			newpresent = "";
 
+		presetcmd = "";
+		if(document.getElementById("pcmd") !== null)
+		{
+			var pcmdtxt = document.getElementById("pcmd").value.replace(/"/g, "").trim();
+			if(pcmdtxt.length > 0)
+				presetcmd = "$PCMD=\"" + pcmdtxt + "\"";
+		}
+
 		dset("namedPresets", document.getElementById("np").checked);
 	}
 	
@@ -1094,7 +1104,7 @@ function startTime() {
 	{
 		if(document.getElementById("np").checked === true)
 		{
-			cmd = cmd + newpresent;	
+			cmd = cmd + newpresent + presetcmd;
 			cmd = dcmd(cmd,"m");  // set mode
 		}
 	}	
