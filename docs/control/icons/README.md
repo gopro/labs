@@ -81,6 +81,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
 <span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
+<span id="pcmdrow" style="display: none">&nbsp; Custom Labs Settings: <input type="text" id="presetcmd" size="40" value=""><br></span>
 <span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
@@ -200,6 +201,8 @@ updated: December 2, 2026
       var u = new URL(t);
       t = u.searchParams.get("cmd") || u.searchParams.get("icon") || "";
     }
+    var pcmd = null, cm = t.match(/\$PCMD\s*=\s*"([^"]*)"\s*$/i);
+    if (cm) { pcmd = cm[1]; t = t.slice(0, cm.index).trim(); }  // a trailing $PCMD="settings"
     var pres = null, pm = t.match(/[$*!]?M?PRES\s*=\s*["']-?\d+,([^"']*)["']\s*$/i);
     if (pm) { pres = pm[1]; t = t.slice(0, pm.index).trim(); }  // a trailing $PRES="n,name"
     var perm = /^(\*|!M)ICON/i.test(t);
@@ -226,7 +229,7 @@ updated: December 2, 2026
       cut = false;
     }
     if (cut) throw "X at the end";
-    return { id: id, shapes: list, perm: perm, pres: pres };
+    return { id: id, shapes: list, perm: perm, pres: pres, pcmd: pcmd };
   }
 
   // starting icon: anamorphic frame with squeeze arrows (half units)
@@ -341,8 +344,13 @@ updated: December 2, 2026
     var addp = document.getElementById("addpreset").checked;
     document.getElementById("presetrow").style.display = addp ? "" : "none";
     document.getElementById("presethint").style.display = addp ? "" : "none";
+    document.getElementById("pcmdrow").style.display = addp ? "" : "none";
     var pname = presetName();
-    if (addp && pname && shapes.length) cmd += '$PRES="' + id + "," + pname + '"';  // $PRES uses the same icon numbers
+    if (addp && pname && shapes.length) {
+      cmd += '$PRES="' + id + "," + pname + '"';  // $PRES uses the same icon numbers
+      var pcmd = presetCmd();
+      if (pcmd) cmd += '$PCMD="' + pcmd + '"';
+    }
     if (cmd === lastcmd) return;
     lastcmd = cmd;
     qrcode.clear();
@@ -356,6 +364,11 @@ updated: December 2, 2026
   // preset name for $PRES: up to 16 characters, no quotes or control characters
   function presetName() {
     return document.getElementById("presetname").value.replace(/["'\x00-\x1f]/g, "").trim().substring(0, 16);
+  }
+
+  // Custom Labs Settings for $PCMD: no double quotes or control characters
+  function presetCmd() {
+    return document.getElementById("presetcmd").value.replace(/["\x00-\x1f]/g, "").trim();
   }
 
   // ---------- editing ----------
@@ -543,9 +556,11 @@ updated: December 2, 2026
     document.getElementById("permanent").onchange = render;
     document.getElementById("addpreset").onchange = render;
     document.getElementById("presetname").oninput = render;
-    function applyPreset(name) {
+    document.getElementById("presetcmd").oninput = render;
+    function applyPreset(name, pcmd) {
       document.getElementById("addpreset").checked = name !== null;
       if (name !== null) document.getElementById("presetname").value = name;
+      document.getElementById("presetcmd").value = (name !== null && pcmd) ? pcmd : "";
     }
 
     function slider(id, apply) {
@@ -598,7 +613,7 @@ updated: December 2, 2026
         selected = -1;
         if (validId(r.id)) document.getElementById("iconid").value = r.id;
         document.getElementById("permanent").checked = r.perm;
-        applyPreset(r.pres);
+        applyPreset(r.pres, r.pcmd);
         err.textContent = "";
         render();
       } catch (e) {
@@ -627,7 +642,7 @@ updated: December 2, 2026
     // ?icon=0:R2cIo... opens a shared design
     var q = new URLSearchParams(window.location.search).get("icon");
     if (q) {
-      try { var r = decode(q); shapes = r.shapes; if (validId(r.id)) sel.value = r.id; document.getElementById("permanent").checked = r.perm; applyPreset(r.pres); } catch (e) { }
+      try { var r = decode(q); shapes = r.shapes; if (validId(r.id)) sel.value = r.id; document.getElementById("permanent").checked = r.perm; applyPreset(r.pres, r.pcmd); } catch (e) { }
     }
     if (!shapes.length) shapes = decode(DEFAULT_ICON).shapes;
     setTool("R");
