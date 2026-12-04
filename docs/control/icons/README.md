@@ -66,6 +66,9 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 </div>
 </div>
 
+<div id="ICONS_IMG">
+<img src="https://gopro.github.io/labs/control/icons/icons.png" alt="ICONS_IMG"> <br>
+</div>
 **Icon to replace:** <select id="iconid"></select>
 
 <div id="qrcode_txt" style="width: 360px">
