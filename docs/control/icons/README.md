@@ -86,7 +86,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
 
-<button id="copyImg">Copy Image to Clipboard</button> <button id="saveSvg">Download SVG</button>
+<button id="copyImg">Copy QRCode to Clipboard</button> <button id="saveSvg">Download Icon SVG</button>
 <br>
 <br>
 Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
@@ -95,7 +95,7 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
 
 **Compatibility:** Labs enabled Mission series cameras
 
-updated: December 2, 2026
+updated: December 4, 2026
 
 [More features](..) for Labs enabled cameras
 
