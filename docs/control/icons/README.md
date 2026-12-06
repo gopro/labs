@@ -86,7 +86,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
 
-<button id="copyImg">Copy QRCode to Clipboard</button> <button id="saveSvg">Download Icon SVG</button>
+<button id="copyImg">Copy Image to Clipboard</button> <button id="savePng">Save QRCode PNG</button> <button id="saveSvg">Download SVG</button>
 <br>
 <br>
 Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
@@ -95,7 +95,7 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
 
 **Compatibility:** Labs enabled Mission series cameras
 
-updated: December 5, 2026
+updated: December 2, 2026
 
 [More features](..) for Labs enabled cameras
 
@@ -379,6 +379,51 @@ updated: December 5, 2026
     return document.getElementById("presetcmd").value.replace(/["\x00-\x1f]/g, "").trim();
   }
 
+  // ---------- PNG with the command in its metadata ----------
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  // insert an uncompressed iTXt chunk (UTF-8 text) before the PNG's IEND chunk
+  function pngWithText(png, keyword, text) {
+    var enc = new TextEncoder();
+    var kw = enc.encode(keyword), tx = enc.encode(text);
+    var data = new Uint8Array(kw.length + 5 + tx.length);  // keyword\0, flag 0, method 0, no language\0, no translated keyword\0
+    data.set(kw, 0);
+    data.set(tx, kw.length + 5);
+    var chunk = new Uint8Array(12 + data.length), dv = new DataView(chunk.buffer);
+    dv.setUint32(0, data.length);
+    chunk.set(enc.encode("iTXt"), 4);
+    chunk.set(data, 8);
+    dv.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)));
+    var iend = png.length - 12;  // IEND is always the last 12 bytes
+    var out = new Uint8Array(png.length + chunk.length);
+    out.set(png.subarray(0, iend), 0);
+    out.set(chunk, iend);
+    out.set(png.subarray(iend), iend + chunk.length);
+    return out;
+  }
+
+  function pngFileName() {
+    var id = document.getElementById("iconid").value, pname = presetName();
+    var base = (document.getElementById("addpreset").checked && pname && shapes.length) ?
+      "GoProLabs-" + pname : "CustomPresetIcon-" + (id === "" ? "Auto" : id);
+    // ASCII only: some browsers drop a download name with other characters (the full name stays in the metadata)
+    return base.normalize("NFD").replace(/[̀-ͯ]/g, "")
+               .replace(/[^A-Za-z0-9._-]+/g, "_") + ".png";
+  }
+
   // ---------- editing ----------
   function save() {
     history.push(JSON.stringify(shapes));
@@ -561,7 +606,7 @@ updated: December 5, 2026
     ICON_IDS.forEach(function (id, i) {
       var o = document.createElement("option");
       o.value = id;
-      o.textContent = "Icon " + id;
+      o.textContent = "Icon " + id + (i === 0 ? " (default Custom icon)" : "");
       sel.appendChild(o);
     });
     sel.onchange = render;
@@ -643,6 +688,20 @@ updated: December 5, 2026
     };
     document.getElementById("copyBtn").onclick = function () {
       navigator.clipboard.writeText(clipcopy).catch(function (e) { alert("Error in copying text: " + e); });
+    };
+    document.getElementById("savePng").onclick = function () {
+      var cmd = lastcmd, name = pngFileName();
+      html2canvas(document.querySelector("#qrcode_txt")).then(function (canvas) {  // the same image as Copy Image to Clipboard
+        canvas.toBlob(function (blob) {
+          blob.arrayBuffer().then(function (buf) {
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([pngWithText(new Uint8Array(buf), "GoProQR", cmd)], { type: "image/png" }));
+            a.download = name;
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+          });
+        });
+      });
     };
     document.getElementById("copyImg").onclick = function () {
       html2canvas(document.querySelector("#qrcode_txt")).then(function (canvas) {
