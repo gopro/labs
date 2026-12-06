@@ -47,6 +47,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <label id="radiusrow">Corner radius <input type="range" id="radius" min="1" max="24" value="4"> <b id="radiustxt">2</b></label>
 <label id="lwidthrow">Line width <input type="range" id="lwidth" min="1" max="16" value="4"> <b id="lwidthtxt">2</b></label>
 <div><label><input type="checkbox" id="cutout"> Cut-out</label> <span class="hint">cuts a hole in the shape before it: the next shape you draw, or in Select, the selected shape</span></div>
+<div><span class="hint">Shift while dragging: square shapes, 45&deg; lines. Select a shape and drag its handles to resize.</span></div>
 </div>
 <div class="acts">
 <button id="undoBtn" title="Ctrl+Z">Undo</button>
@@ -89,13 +90,13 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <button id="copyImg">Copy Image to Clipboard</button> <button id="savePng">Save QRCode PNG</button> <button id="saveSvg">Download SVG</button>
 <br>
 <br>
-Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
+Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button> <span class="hint" id="status"></span>
 
 **Edit an existing icon:** paste its share URL <input type="text" id="importtxt" size="40"> <button id="importBtn">Load</button> <span class="err" id="importerr"></span>
 
 **Compatibility:** Labs enabled Mission series cameras
 
-updated: December 2, 2026
+updated: December 5, 2026
 
 [More features](..) for Labs enabled cameras
 
@@ -120,6 +121,15 @@ updated: December 2, 2026
   var qrcode = null;
   var clipcopy = "";
   var lastcmd = "";
+  var ready = false;    // set once the starting design is loaded
+  var STORE = "labs-icon-editor";  // localStorage key: the last design, as its QR command
+  var flashT = null;
+  function flash(msg) {
+    var s = document.getElementById("status");
+    s.textContent = msg;
+    clearTimeout(flashT);
+    flashT = setTimeout(function () { s.textContent = ""; }, 4000);
+  }
 
   var ed = document.getElementById("editor");
 
@@ -275,6 +285,12 @@ updated: December 2, 2026
       p.style.cursor = tool === "select" ? "move" : "crosshair";
     });
 
+    if (tool === "select" && selected >= 0 && shapes[selected]) {
+      handlePoints(shapes[selected]).forEach(function (h, k) {
+        el("circle", { cx: h[0] / 2, cy: h[1] / 2, r: 0.4, fill: "#fff", stroke: "#009FDF", "stroke-width": "0.12", "data-h": k }, ed).style.cursor = "pointer";
+      });
+    }
+
     if (poly && poly.length) {
       var pts = poly.map(function (p) { return p[0] / 2 + "," + p[1] / 2; });
       if (cursor) pts.push(cursor[0] / 2 + "," + cursor[1] / 2);
@@ -360,6 +376,7 @@ updated: December 2, 2026
     }
     if (cmd === lastcmd) return;
     lastcmd = cmd;
+    if (ready) { try { localStorage.setItem(STORE, cmd); } catch (e) { } }
     qrcode.clear();
     qrcode.makeCode(cmd);
     document.getElementById("qrtext").textContent = cmd;
@@ -460,6 +477,63 @@ updated: December 2, 2026
     return [clampv(p.x * 2), clampv(p.y * 2)];
   }
 
+  // Shift: rectangles and ellipses become square, lines snap to 45 degrees
+  function constrain(op, a, b, shift) {
+    if (!shift) return b;
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    if (op === "R" || op === "Q" || op === "V") {
+      var m = Math.max(Math.abs(dx), Math.abs(dy));
+      return [clampv(a[0] + (dx < 0 ? -m : m)), clampv(a[1] + (dy < 0 ? -m : m))];
+    }
+    if (op === "W") {
+      var len = Math.sqrt(dx * dx + dy * dy), ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+      return [clampv(a[0] + len * Math.cos(ang)), clampv(a[1] + len * Math.sin(ang))];
+    }
+    return b;
+  }
+
+  // resize handles of the selected shape (half units)
+  function handlePoints(s) {
+    var v = s.v, o = [], i;
+    switch (s.op) {
+      case "R": case "Q": return [[v[0], v[1]], [v[0] + v[2], v[1]], [v[0] + v[2], v[1] + v[3]], [v[0], v[1] + v[3]]];
+      case "O": return [[v[0] + v[2], v[1]]];
+      case "V": return [[v[0] + v[2], v[1] + v[3]]];
+      case "W": return [[v[0], v[1]], [v[2], v[3]]];
+      case "P": for (i = 0; i < v.length; i += 2) o.push([v[i], v[i + 1]]); return o;
+    }
+    return o;
+  }
+  function applyHandle(s, k, p) {
+    var v = s.v, old = v.join();
+    switch (s.op) {
+      case "R": case "Q":
+        var ax = (k === 0 || k === 3) ? v[0] + v[2] : v[0], ay = (k === 0 || k === 1) ? v[1] + v[3] : v[1];
+        if (p[0] === ax || p[1] === ay) return false;
+        v[0] = Math.min(ax, p[0]); v[1] = Math.min(ay, p[1]); v[2] = Math.abs(p[0] - ax); v[3] = Math.abs(p[1] - ay);
+        break;
+      case "O":
+        var r = clampv(Math.sqrt(Math.pow(p[0] - v[0], 2) + Math.pow(p[1] - v[1], 2)));
+        if (!r) return false;
+        v[2] = r;
+        break;
+      case "V":
+        var rx = Math.abs(p[0] - v[0]), ry = Math.abs(p[1] - v[1]);
+        if (!rx || !ry) return false;
+        v[2] = rx; v[3] = ry;
+        break;
+      case "W":
+        var ox = k === 0 ? v[2] : v[0], oy = k === 0 ? v[3] : v[1];
+        if (p[0] === ox && p[1] === oy) return false;
+        v[k * 2] = p[0]; v[k * 2 + 1] = p[1];
+        break;
+      case "P":
+        v[k * 2] = p[0]; v[k * 2 + 1] = p[1];
+        break;
+    }
+    return v.join() !== old;
+  }
+
   function makeShape(op, a, b) {
     var dx = b[0] - a[0], dy = b[1] - a[1];
     switch (op) {
@@ -501,6 +575,13 @@ updated: December 2, 2026
   ed.addEventListener("pointerdown", function (evt) {
     var p = svgPoint(evt);
     if (tool === "select") {
+      var hh = evt.target.getAttribute && evt.target.getAttribute("data-h");
+      if (hh !== null && hh !== undefined && selected >= 0) {
+        save();
+        drag = { handle: +hh, moved: false };
+        ed.setPointerCapture(evt.pointerId);
+        return;
+      }
       var hit = evt.target.getAttribute && evt.target.getAttribute("data-i");
       selected = hit !== null && hit !== undefined ? +hit : -1;
       if (selected >= 0) {
@@ -515,9 +596,12 @@ updated: December 2, 2026
       if (!poly) poly = [];
       var f = poly[0];
       if (poly.length >= 3 && Math.abs(f[0] - p[0]) <= 1 && Math.abs(f[1] - p[1]) <= 1) { finishPoly(); return; }
-      if (poly.length < 32) {
-        var l = poly[poly.length - 1];
-        if (!l || l[0] !== p[0] || l[1] !== p[1]) poly.push(p);
+      var l = poly[poly.length - 1];
+      if (!l || l[0] !== p[0] || l[1] !== p[1]) poly.push(p);
+      if (poly.length >= 32) {
+        document.getElementById("toolhint").textContent = "Polygon limit of 32 points reached: the shape was finished.";
+        finishPoly();
+        return;
       }
       render();
       return;
@@ -528,11 +612,13 @@ updated: December 2, 2026
 
   ed.addEventListener("pointermove", function (evt) {
     cursor = svgPoint(evt);
-    if (drag && tool === "select" && selected >= 0) {
+    if (drag && drag.handle !== undefined) {
+      if (applyHandle(shapes[selected], drag.handle, cursor)) drag.moved = true;
+    } else if (drag && tool === "select" && selected >= 0) {
       var dx = cursor[0] - drag.last[0], dy = cursor[1] - drag.last[1];
       if (dx || dy) { move(selected, dx, dy); drag.last = cursor; drag.moved = true; }
     } else if (drag && drag.start) {
-      draft = makeShape(tool, drag.start, cursor);
+      draft = makeShape(tool, drag.start, constrain(tool, drag.start, cursor, evt.shiftKey));
     }
     render();
   });
@@ -541,12 +627,16 @@ updated: December 2, 2026
     if (drag && tool === "select") {
       if (!drag.moved) history.pop();  // a click, not a move
     } else if (drag && drag.start) {
-      var s = makeShape(tool, drag.start, svgPoint(evt));
+      var s = makeShape(tool, drag.start, constrain(tool, drag.start, svgPoint(evt), evt.shiftKey));
       if (s) { save(); s.cut = newCut(); shapes.push(s); selected = shapes.length - 1; }
     }
     drag = null;
     draft = null;
     render();
+  });
+  ed.addEventListener("pointercancel", function () {
+    if (drag && tool === "select" && !drag.moved) history.pop();
+    drag = null; draft = null; render();
   });
   ed.addEventListener("pointerleave", function () { if (!drag) { cursor = null; render(); } });
   ed.addEventListener("dblclick", function () { if (tool === "P") finishPoly(); });
@@ -622,12 +712,18 @@ updated: December 2, 2026
 
     function slider(id, apply) {
       var s = document.getElementById(id), t = document.getElementById(id + "txt");
+      var pending = false;  // one undo step per slider drag, saved before the first change
       s.oninput = function () {
         t.textContent = s.value / 2;
         var sh = shapes[selected];
-        if (sh && apply(sh)) render();
+        if (!sh) return;
+        var before = JSON.stringify(shapes);
+        if (apply(sh)) {
+          if (!pending) { history.push(before); if (history.length > 100) history.shift(); pending = true; }
+          render();
+        }
       };
-      s.onchange = function () { save(); };
+      s.onchange = function () { pending = false; };
       t.textContent = s.value / 2;
     }
     slider("radius", function (sh) { if (sh.op !== "Q") return false; sh.v[4] = +document.getElementById("radius").value; return true; });
@@ -648,7 +744,9 @@ updated: December 2, 2026
       c.cut = false;
       shapes.splice(selected + 1, 0, c);
       selected++;
+      var before = c.v.join();
       move(selected, 2, 2);
+      if (c.v.join() === before) move(selected, -2, -2);  // at the grid edge: offset the other way
       render();
     };
     function swap(a, b) {
@@ -687,7 +785,9 @@ updated: December 2, 2026
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     };
     document.getElementById("copyBtn").onclick = function () {
-      navigator.clipboard.writeText(clipcopy).catch(function (e) { alert("Error in copying text: " + e); });
+      if (!navigator.clipboard) { flash("This browser can't copy to the clipboard."); return; }
+      navigator.clipboard.writeText(clipcopy).then(function () { flash("URL copied."); })
+        .catch(function (e) { flash("Could not copy the URL: " + e); });
     };
     document.getElementById("savePng").onclick = function () {
       var cmd = lastcmd, name = pngFileName();
@@ -704,19 +804,36 @@ updated: December 2, 2026
       });
     };
     document.getElementById("copyImg").onclick = function () {
+      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) {
+        flash("This browser can't copy images here: use Save QRCode PNG instead.");
+        return;
+      }
       html2canvas(document.querySelector("#qrcode_txt")).then(function (canvas) {
-        canvas.toBlob(function (blob) { navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); });
+        canvas.toBlob(function (blob) {
+          navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+            .then(function () { flash("Image copied."); })
+            .catch(function (e) { flash("Could not copy the image: " + e); });
+        });
       });
     };
 
     qrcode = new QRCode(document.getElementById("qrcode"), { text: '$ICON=":"', width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
 
-    // ?icon=0:R2cIo... opens a shared design
-    var q = new URLSearchParams(window.location.search).get("icon");
-    if (q) {
-      try { var r = decode(q); shapes = r.shapes; if (validId(r.id)) sel.value = r.id; document.getElementById("permanent").checked = r.perm; applyPreset(r.pres, r.pcmd); } catch (e) { }
+    function applyDecoded(r) {
+      shapes = r.shapes;
+      selected = -1;
+      if (validId(r.id)) sel.value = r.id;
+      document.getElementById("permanent").checked = r.perm;
+      applyPreset(r.pres, r.pcmd);
     }
-    if (!shapes.length) shapes = decode(DEFAULT_ICON).shapes;
+    // start from ?icon=0:R2cIo... (a shared design), else the last design in this browser, else the default
+    var loaded = false, q = new URLSearchParams(window.location.search).get("icon");
+    if (q) { try { applyDecoded(decode(q)); loaded = true; } catch (e) { } }
+    if (!loaded) {
+      try { var st = localStorage.getItem(STORE); if (st !== null) { applyDecoded(decode(st)); loaded = true; } } catch (e) { }
+    }
+    if (!loaded) shapes = decode(DEFAULT_ICON).shapes;
+    ready = true;
     setTool("R");
   }
 
