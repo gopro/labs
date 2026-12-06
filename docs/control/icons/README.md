@@ -74,7 +74,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <div id="qrcode_txt" style="width: 360px">
   <center>
   <div id="qrcode"></div><br>
-  <b><font color="#009FDF">GoProQR:</font></b> <code id="qrtext"></code><br>
+  <code id="qrtext"></code><br>
   <b><font color="#005CAC" id="qrlabel">Custom Preset Icon</font></b> <small id="qrsize"></small>
   </center>
 </div>
@@ -95,7 +95,7 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button>
 
 **Compatibility:** Labs enabled Mission series cameras
 
-updated: December 4, 2026
+updated: December 5, 2026
 
 [More features](..) for Labs enabled cameras
 
