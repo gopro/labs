@@ -44,14 +44,18 @@ Note: All text box support **\n** for a new line.
  
 **Display Metadata (experimental)** 
 
-  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am1" name="addmeta" value="'GPS53%1.2f'm/s"> <label for="am1">Add speed in m/s *</label><br>
-  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am2" name="addmeta" value="'GPS50%1.6f', 'GPS51%1.6f'"> <label for="am2">Add GPS Location (HERO11 or older) *</label><br>
-  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am3" name="addmeta" value="'GPS90%1.6f', 'GPS91%1.6f'"> <label for="am3">Add GPS Location (HERO13 or newer) *</label><br>
-  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am4" name="addmeta" value="ISO:'ISOE%d'"> <label for="am4">Sensor ISO</label><br>
-  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am5" name="addmeta" value="" checked> <label for="am5">none</label><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am1" name="addmeta" value="'GPS53%1.2f'm/s"> <label for="am1">Add speed in m/s (HERO11 or older)*</label><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am2" name="addmeta" value="'GPS93%1.2f'm/s"> <label for="am2">Add speed in m/s (HERO13 or newer)*</label><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am3" name="addmeta" value="'GPS50%1.6f', 'GPS51%1.6f'"> <label for="am3">Add GPS Location (HERO11 or older) *</label><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am4" name="addmeta" value="'GPS90%1.6f', 'GPS91%1.6f'"> <label for="am4">Add GPS Location (HERO13 or newer) *</label><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am5" name="addmeta" value="ISO:'ISOE%d'"> <label for="am5">Sensor ISO</label><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="am6" name="addmeta" value="" checked> <label for="am6">none</label><br>
   
   Note: * These features require the GPS to be enabled. If combined with Livestreaming, you will need to record a local copy for these features to display correctly.
   
+**Any variables here (Mission only) :**  <input type="text" id="endvars" value=""><br>
+  Examples: <b>'$k'kpmh</b> for metric speed. or <b>'$M'mpg</b> while running <b>=Mk=M*0.62!R</b> as a conversion script. 
+
 **Any end message here:**  <input type="text" id="endmsg" value=""><br>
 
 **Screen Placement** <br>
@@ -98,7 +102,7 @@ Known Issues:
 
 **Compatibility:** Labs enabled HERO8-13, MAX and MISSION 1 
         
-updated: August 11, 2026
+updated: December 8, 2026
 
 [Learn more](..) on QR Control
 
@@ -206,6 +210,7 @@ function timeLoop()
 	
     cmd = cmd + mtype + "MBRNO=" + document.getElementById("offset").value + mtype + "MBURN=\"(" + document.getElementById("hsize").value + "," + document.getElementById("vsize").value + ")" + document.getElementById("startmsg").value + openb + pos + document.getElementById("adddate").value + document.getElementById("addtime").value;
 	cmd = dcmd(cmd, "am");
+	cmd = cmd + document.getElementById("endvars").value;
 	cmd = cmd + closeb + document.getElementById("endmsg").value + "\"";
 	
 	if(document.getElementById("erase").checked === true)
