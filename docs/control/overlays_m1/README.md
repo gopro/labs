@@ -51,7 +51,7 @@ Note: All text box support **\n** for a new line.
   
   Note: * These features require the GPS to be enabled. If combined with Livestreaming, you will need to record a local copy for these features to display correctly.
   
-**Any variables here:**  <input type="text" id="endvars" value=""><br>
+**Any variables strings here:**  <input type="text" id="endvars" value=""><br>
   Examples: <b>'$k' kmph</b> for metric speed. or <b>'$M%1.1f'mpg</b> while running <b>=Mk=M*0.62!R</b> as a conversion script.<br>
 **Any end message here:**  <input type="text" id="endmsg" value=""><br><br>
 **Any variable calculation here (TBD):** <input type="text" id="calcvars" value=""><br>
