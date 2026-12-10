@@ -200,10 +200,15 @@ function timeLoop()
 	cmd = cmd + document.getElementById("endvars").value;
 	cmd = cmd + closeb + document.getElementById("endmsg").value + "\"";
 	
-	// variable calculation, e.g. =Mk=M*0.62 is appended as =Mk=M*0.62!R-10 (10 is its length)
+	// variable calculation, e.g. =Mk=M*0.62 is appended as =Mk=M*0.62!R-10 (10 is its length), or as a boot script when Permanent is ticked
 	var calc = document.getElementById("calcvars").value.trim();
 	if(calc.length > 0)
-		cmd = cmd + calc + "!R-" + calc.length;
+	{
+		if(document.getElementById("permanent").checked === true)
+			cmd = cmd + "*BOOT=\"!Lcalc\"!SAVEcalc=" + calc + "!R";  // permanent: saved as a boot script, no length needed
+		else
+			cmd = cmd + calc + "!R-" + calc.length;
+	}
 	
 	if(document.getElementById("erase").checked === true)
 	{
