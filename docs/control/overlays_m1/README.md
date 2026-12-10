@@ -17,7 +17,7 @@ This is more for security applications like a dash cam setup, or education envir
 
 If either horizontal or vertical size is zero, the size will be computed automatically.
  
-Overlay vertical size <input type="range" style="width: 300px;" id="vsize" name="vsize" min="0" max="960" value="20"><label for="vsize"></label> <b id="vstext">20</b><br>
+Overlay vertical size <input type="range" style="width: 300px;" id="vsize" name="vsize" min="0" max="400" value="20"><label for="vsize"></label> <b id="vstext">20</b><br>
 Overlay horizontal size <input type="range" style="width: 300px;" id="hsize" name="hsize" min="0" max="400" value="0"><label for="hsize"></label> <b id="hstext">0</b><br>
 Offset from the edge <input type="range" style="width: 300px;" id="offset" name="offset" min="0" max="150" value="10"><label for="offset"></label> <b id="offtext">10</b><br>
 Limit display time <input type="range" style="width: 200px;" id="brnt" name="brnt" min="0" max="149" value="0"><label for="brnt"></label> <b id="brnttxt">unlimited</b>
