@@ -96,7 +96,7 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button> <s
 
 **Compatibility:** Labs enabled Mission series cameras
 
-updated: December 5, 2026
+updated: December 10, 2026
 
 [More features](..) for Labs enabled cameras
 
@@ -696,7 +696,7 @@ updated: December 5, 2026
     ICON_IDS.forEach(function (id, i) {
       var o = document.createElement("option");
       o.value = id;
-      o.textContent = "Icon " + id + (i === 0 ? " (default Custom icon)" : "");
+      o.textContent = "Icon " + id;
       sel.appendChild(o);
     });
     sel.onchange = render;
