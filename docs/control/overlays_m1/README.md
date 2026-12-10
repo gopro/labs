@@ -52,9 +52,9 @@ Note: All text box support **\n** for a new line.
   Note: * These features require the GPS to be enabled. If combined with Livestreaming, you will need to record a local copy for these features to display correctly.
   
 **Any variables strings here:**  <input type="text" id="endvars" value=""><br>
-  Examples: <b>'$k' kmph</b> for metric speed. or <b>'$M%1.1f'mpg</b> while running <b>=Mk=M*0.62!R</b> as a conversion script.<br>
+  Examples: <b>'$k' kmph</b> for metric speed. or <b>'$M%1.1f'mpg</b> while running <b>=Mk=M*0.62</b> as a conversion script.<br>
 **Any end message here:**  <input type="text" id="endmsg" value=""><br><br>
-**Any variable calculation here (TBD):** <input type="text" id="calcvars" value=""><br>
+**Any variable calculation here:** <input type="text" id="calcvars" value=""><br>
 
 **Screen Placement** <br>
   &nbsp;&nbsp;&nbsp;&nbsp;<input type="radio" id="sp1" name="placement" value="TL"> <label for="sp1">Top Left    </label>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
@@ -199,6 +199,11 @@ function timeLoop()
 	cmd = dcmd(cmd, "am");
 	cmd = cmd + document.getElementById("endvars").value;
 	cmd = cmd + closeb + document.getElementById("endmsg").value + "\"";
+	
+	// variable calculation, e.g. =Mk=M*0.62 is appended as =Mk=M*0.62!R-10 (10 is its length)
+	var calc = document.getElementById("calcvars").value.trim();
+	if(calc.length > 0)
+		cmd = cmd + calc + "!R-" + calc.length;
 	
 	if(document.getElementById("erase").checked === true)
 	{
