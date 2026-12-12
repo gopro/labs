@@ -7,7 +7,13 @@ It is especially useful in situations where settings can't be communicated via v
 or in advanced setups, such as multiple cameras time synchronization or delayed camera triggers. You will not lose any pre-existing modes or features on 
 your GoPro, this update simply adds more features.  Safe to install, safe to use, only the extended feature are experimental and they are all off by default. 
 
-Download the GoPro Labs firmware for current shipping cameras:
+Nightly Builds (for latest and greatest features, less tested, more feedback needed)
+- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_Nightly) - v4.10.71, Dec 12, 2026
+- [MISSION 1 PRO](https://bit.ly/LABS_M1P_Nightly) - v4.10.71, Dec 12, 2026
+- [MISSION 1](https://bit.ly/LABS_M1_Nightly) - v4.10.71, Dec 12, 2026
+Nightly [release notes](https://github.com/gopro/labs/discussions/1897)
+
+Download the official GoPro Labs firmware for current shipping cameras (safest):
 - [MISSION 1 PRO ILS](https://bit.ly/LABS_M1ProILS_04_10_70) - v4.10.70, Nov 18, 2026
 - [MISSION 1 PRO](https://bit.ly/LABS_M1PRO_04_10_70) - v4.10.70, Nov 18, 2026
 - [MISSION 1](https://bit.ly/LABS_M1_04_10_70) - v4.10.70, Nov 18, 2026
@@ -125,4 +131,4 @@ Key:
 
 Labs is expanding, experiment software for GoPro users [GoPro Labs software](software).
 
-updated: Nov 18, 2026<br>
+updated: Dec 12, 2026<br>
