@@ -11,7 +11,7 @@ Nightly Builds (for latest and greatest features, less tested, more feedback nee
 - [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_Nightly) - v4.10.71, Dec 12, 2026
 - [MISSION 1 PRO](https://bit.ly/LABS_M1P_Nightly) - v4.10.71, Dec 12, 2026
 - [MISSION 1](https://bit.ly/LABS_M1_Nightly) - v4.10.71, Dec 12, 2026
-<br>Nightly [release notes](https://github.com/gopro/labs/discussions/1897)
+<br>Nightly [release notes](https://github.com/gopro/labs/discussions/1897) and feedback
 
 Download the official GoPro Labs firmware for current shipping cameras (safest):
 - [MISSION 1 PRO ILS](https://bit.ly/LABS_M1ProILS_04_10_70) - v4.10.70, Nov 18, 2026
