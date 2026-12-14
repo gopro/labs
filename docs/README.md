@@ -89,7 +89,7 @@ There is a lot in Labs, this is the best page to start [Labs Camera Control](htt
 | [Boot Command](https://gopro.github.io/labs/control/extensions)                             | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ |
 | [Command Shell via USB Comms](https://gopro.github.io/labs/control/extensions)              | ❌️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Commands over Open GoPro WiFi links](https://gopro.github.io/labs/control/extensions)      | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [Distance-Lapse](https://gopro.github.io/labs/control/extensions)                           | ❌️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| [Distance-Lapse](https://gopro.github.io/labs/control/extensions)                           | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Dive Mode](https://gopro.github.io/labs/control/extensions)                                | ✅ | ❌️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Exposure Display](https://gopro.github.io/labs/control/extensions) current ISO and shutter | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Exposure Damping](https://gopro.github.io/labs/control/extensions) control                 | ❌️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ |
@@ -99,7 +99,7 @@ There is a lot in Labs, this is the best page to start [Labs Camera Control](htt
 | [GPS Log without capture](https://gopro.github.io/labs/control/extensions)                  | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [GPS time sync](https://gopro.github.io/labs/control/gpssync)                               | ⅓ | ✔️ | ✔️ | ❌ | ✔️/❌ | ✔️/❌ | ✔️ | ❌ | ❌ | ❌ |
 | [Guidelines Display](https://gopro.github.io/labs/control/extensions) on rear LCD           | ✔️ | ✔️ | ✔️ | ✔️ | ✔️/❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [HDMI display settings](https://gopro.github.io/labs/control/extensions)                    | ❌️ | ❌️ | ✔️ | ✔️ | ✔️/❌ | ✔️ | ✔️ | ❌ | ❌ | ❌ |
+| [HDMI display settings](https://gopro.github.io/labs/control/extensions)                    | ✔️ | ❌️ | ✔️ | ✔️ | ✔️/❌ | ✔️ | ✔️ | ❌ | ❌ | ❌ |
 | [Hindsight Timeout Extension](https://gopro.github.io/labs/control/extensions)              | ✔️ | ❌️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ |
 | [Histogram](https://gopro.github.io/labs/control/extensions) (on display)                   | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ |
 | [Histogram Position/Size](https://gopro.github.io/labs/control/extensions) (either screen)  | ✔️ | ✔️ | ✔️ | ✔️ | ✔️/❌  | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -107,7 +107,7 @@ There is a lot in Labs, this is the best page to start [Labs Camera Control](htt
 | [Large Chapter](https://gopro.github.io/labs/control/chapters) Support (12GB)               | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ✔️ |
 | [Live Stream Initiation](https://gopro.github.io/labs/control/rtmp)                         | ❓ | ❌️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ |
 | [Low Light mode](https://gopro.github.io/labs/control/extensions)                           | ✅ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [LRV Disable](https://gopro.github.io/labs/control/extensions)                              | ❌️ | ❌️ | ❌ | ❌ | ✔️ | ⅓ | ❌ | ❌ | ❌ | ❌ |
+| [LRV Disable](https://gopro.github.io/labs/control/extensions)                              | ✔️ | ❌️ | ❌ | ❌ | ✔️ | ⅓ | ❌ | ❌ | ❌ | ❌ |
 | [LTC Time support](https://gopro.github.io/labs/control/ltc) (via MediaMod/Pro Mic Adapter) | ✔️ | ❌️ | ✔️ | ✔️ | ✔️ | ✔️/❌  | ✔️ | ❌ | ❌ | ❌ |
 | [Max Shutter Angle](https://gopro.github.io/labs/control/maxshut) exposure control          | ✅ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
 | [Metadata Injections](https://gopro.github.io/labs/control/extensions)                      | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
@@ -121,7 +121,7 @@ There is a lot in Labs, this is the best page to start [Labs Camera Control](htt
 | [QR decoding while recording](https://gopro.github.io/labs/control/extensions)              | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
 | [SD card speed test](https://gopro.github.io/labs/control/extensions)                       | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ |
 | [Spirit Level Display](https://gopro.github.io/labs/control/extensions) on rear LCD         | ✔️ | ✔️ | ✔️ | ✔️ | ✔️/❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [Stop Motion](https://gopro.github.io/labs/control/extensions)                              | ❌️ | ❌️ | ✔️ | ✔ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| [Stop Motion](https://gopro.github.io/labs/control/extensions)                              | ✔️ | ❌️ | ✔️ | ✔ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Sunrise/Sunset starts](https://gopro.github.io/labs/control/solartimelapse)                | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️/❌ | ✔️ | ✔️ | ✔️ | ✔️ |
 | [Time delayed Starts](https://gopro.github.io/labs/control/custom)                          | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
 | [Time/date/timecode QR Code](https://gopro.github.io/labs/control/precisiontime)            | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
@@ -153,4 +153,4 @@ Key:
 
 Labs is expanding, experiment software for GoPro users [GoPro Labs software](software).
 
-updated: Dec 12, 2026<br>
+updated: Dec 14, 2026<br>
