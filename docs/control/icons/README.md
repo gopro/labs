@@ -82,8 +82,9 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
 <span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
-<span id="pcmdrow" style="display: none">&nbsp; Custom Preset Labs Settings: <input type="text" id="presetcmd" size="40" value=""><br></span>
-<span id="preamblerow" style="display: none">&nbsp; Present Mode Settings (e.g. mVr4Tp120, mTr4p4): <input type="text" id="preamblecmd" size="40" value=""><br></span>
+<span id="pcmdrow" style="display: none">&nbsp; Preset Labs Settings: <input type="text" id="presetcmd" size="30" value=""><br></span>
+<span id="preamblerow" style="display: none">&nbsp; Present Mode Type (e.g. mV, mT, mTW etc): <input type="text" id="preamblecmd" size="20" value=""><br></span>
+<span id="postamblerow" style="display: none">&nbsp; Present Settings (e.g. r4Tp120, r1p240 etc. etc): <input type="text" id="postamblecmd" size="20" value=""><br></span>
 <span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
@@ -212,9 +213,17 @@ updated: December 14, 2026
       var u = new URL(t);
       t = u.searchParams.get("cmd") || u.searchParams.get("icon") || "";
     }
-    var pre = null, pi = t.search(/[$*!]M?ICON\s*=\s*["']/);
+    var pre = null, post = null, pi = t.search(/[$*!]M?ICON\s*=\s*["']/);
     if (pi > 0) { pre = t.slice(0, pi); t = t.slice(pi); }  // a command in front of the icon command
-    var pcmd = null, cm = t.match(/\$PCMD\s*=\s*"([^"]*)"\s*$/i);
+    var pcmd = null;
+    var sp = t.match(/^([$*!]M?ICON\s*=\s*"[^"]*")(.*)$/i);  // "$ICON=..." then $PCMD="..." then a command after it
+    if (sp && sp[2].trim() && !/PRES\s*=/i.test(sp[2])) {
+      var rest = sp[2], pc = rest.match(/^\s*\$PCMD\s*=\s*"([^"]*)"/i);
+      if (pc) { pcmd = pc[1]; rest = rest.slice(pc[0].length); }
+      post = rest.trim() || null;
+      t = sp[1];
+    }
+    var cm = t.match(/\$PCMD\s*=\s*"([^"]*)"\s*$/i);
     if (cm) { pcmd = cm[1]; t = t.slice(0, cm.index).trim(); }  // a trailing $PCMD="settings"
     var pres = null, pm = t.match(/[$*!]?M?PRES\s*=\s*["']-?\d+,([^"']*)["']\s*$/i);
     if (pm) { pres = pm[1]; t = t.slice(0, pm.index).trim(); }  // a trailing $PRES="n,name"
@@ -247,7 +256,7 @@ updated: December 14, 2026
       cut = false;
     }
     if (cut) throw "X at the end";
-    return { id: id, shapes: list, perm: perm, pres: pres, pcmd: pcmd, pre: pre };
+    return { id: id, shapes: list, perm: perm, pres: pres, pcmd: pcmd, pre: pre, post: post };
   }
 
   // starting icon: anamorphic frame with squeeze arrows (half units)
@@ -370,6 +379,7 @@ updated: December 14, 2026
     document.getElementById("presethint").style.display = addp ? "" : "none";
     document.getElementById("pcmdrow").style.display = addp ? "" : "none";
     document.getElementById("preamblerow").style.display = addp ? "" : "none";
+    document.getElementById("postamblerow").style.display = addp ? "" : "none";
     var pname = presetName();
     var withPreset = addp && pname && shapes.length;
     document.getElementById("qrlabel").textContent = withPreset ? "GoPro Labs Preset: " + pname : "Custom Preset Icon";
@@ -377,8 +387,10 @@ updated: December 14, 2026
     if (withPreset) {
       var pcmd = presetCmd();
       var precmd = preambleCmd();
-      if (pcmd) cmd += '$PCMD="' + pcmd + '"';
+      var postcmd = postambleCmd();
       if (precmd) cmd = precmd + cmd;
+      if (pcmd) cmd += '$PCMD="' + pcmd + '"';
+      if (postcmd) cmd += postcmd;
     }
     if (cmd === lastcmd) return;
     lastcmd = cmd;
@@ -405,6 +417,11 @@ updated: December 14, 2026
   // Mode Settings: a command put in front of the icon command (no control characters)
   function preambleCmd() {
     return document.getElementById("preamblecmd").value.replace(/[\x00-\x1f]/g, "").trim();
+  }
+  
+  // Mode Settings: a command after of the icon command (no control characters)
+  function postambleCmd() {
+    return document.getElementById("postamblecmd").value.replace(/[\x00-\x1f]/g, "").trim();
   }
 
   // ---------- PNG with the command in its metadata ----------
@@ -716,7 +733,9 @@ updated: December 14, 2026
     document.getElementById("presetname").oninput = render;
     document.getElementById("presetcmd").oninput = render;
     document.getElementById("preamblecmd").oninput = render;
-    function applyPreset(name, pcmd, pre) {
+    document.getElementById("postamblecmd").oninput = render;
+    function applyPreset(name, pcmd, pre, post) {
+      document.getElementById("postamblecmd").value = (name !== null && post) ? post : "";
       document.getElementById("preamblecmd").value = (name !== null && pre) ? pre : "";
       document.getElementById("addpreset").checked = name !== null;
       if (name !== null) document.getElementById("presetname").value = name;
@@ -781,7 +800,7 @@ updated: December 14, 2026
         selected = -1;
         if (validId(r.id)) document.getElementById("iconid").value = r.id;
         document.getElementById("permanent").checked = r.perm;
-        applyPreset(r.pres, r.pcmd, r.pre);
+        applyPreset(r.pres, r.pcmd, r.pre, r.post);
         err.textContent = "";
         render();
       } catch (e) {
@@ -837,7 +856,7 @@ updated: December 14, 2026
       selected = -1;
       if (validId(r.id)) sel.value = r.id;
       document.getElementById("permanent").checked = r.perm;
-      applyPreset(r.pres, r.pcmd, r.pre);
+      applyPreset(r.pres, r.pcmd, r.pre, r.post);
     }
     // start from ?icon=0:R2cIo... (a shared design), else the last design in this browser, else the default
     var loaded = false, q = new URLSearchParams(window.location.search).get("icon");
