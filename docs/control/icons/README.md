@@ -390,7 +390,7 @@ updated: December 14, 2026
       var postcmd = postambleCmd();
       if (precmd) cmd = precmd + cmd;
       if (pcmd) cmd += '$PCMD="' + pcmd + '"';
-      if (postcmd) cmd += postcmd;
+      if (postcmd) cmd += '!N' + postcmd;
     }
     if (cmd === lastcmd) return;
     lastcmd = cmd;
