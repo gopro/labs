@@ -83,7 +83,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
 <span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
 <span id="pcmdrow" style="display: none">&nbsp; Custom Labs Settings: <input type="text" id="presetcmd" size="40" value=""><br></span>
-<span id="preamblerow" style="display: none">&nbsp; Mode Settings: <input type="text" id="preamblerow" size="40" value=""><br></span>
+<span id="preamblerow" style="display: none">&nbsp; Mode Settings: <input type="text" id="preamblecmd" size="40" value=""><br></span>
 <span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
@@ -212,6 +212,8 @@ updated: December 14, 2026
       var u = new URL(t);
       t = u.searchParams.get("cmd") || u.searchParams.get("icon") || "";
     }
+    var pre = null, pi = t.search(/[$*!]M?ICON\s*=\s*["']/);
+    if (pi > 0) { pre = t.slice(0, pi); t = t.slice(pi); }  // a command in front of the icon command
     var pcmd = null, cm = t.match(/\$PCMD\s*=\s*"([^"]*)"\s*$/i);
     if (cm) { pcmd = cm[1]; t = t.slice(0, cm.index).trim(); }  // a trailing $PCMD="settings"
     var pres = null, pm = t.match(/[$*!]?M?PRES\s*=\s*["']-?\d+,([^"']*)["']\s*$/i);
@@ -245,7 +247,7 @@ updated: December 14, 2026
       cut = false;
     }
     if (cut) throw "X at the end";
-    return { id: id, shapes: list, perm: perm, pres: pres, pcmd: pcmd };
+    return { id: id, shapes: list, perm: perm, pres: pres, pcmd: pcmd, pre: pre };
   }
 
   // starting icon: anamorphic frame with squeeze arrows (half units)
@@ -376,7 +378,7 @@ updated: December 14, 2026
       var pcmd = presetCmd();
       var precmd = preambleCmd();
       if (pcmd) cmd += '$PCMD="' + pcmd + '"';
-	  if (precmd) cmd = precmd + cmd;
+      if (precmd) cmd = precmd + cmd;
     }
     if (cmd === lastcmd) return;
     lastcmd = cmd;
@@ -400,9 +402,9 @@ updated: December 14, 2026
     return document.getElementById("presetcmd").value.replace(/["\x00-\x1f]/g, "").trim();
   }
 
-  // Custom Labs Settings for $PCMD: no double quotes or control characters
+  // Mode Settings: a command put in front of the icon command (no control characters)
   function preambleCmd() {
-    return document.getElementById("preamblecmd").value.replace(/["\x00-\x1f]/g, "").trim();
+    return document.getElementById("preamblecmd").value.replace(/[\x00-\x1f]/g, "").trim();
   }
 
   // ---------- PNG with the command in its metadata ----------
@@ -713,7 +715,9 @@ updated: December 14, 2026
     document.getElementById("addpreset").onchange = render;
     document.getElementById("presetname").oninput = render;
     document.getElementById("presetcmd").oninput = render;
-    function applyPreset(name, pcmd) {
+    document.getElementById("preamblecmd").oninput = render;
+    function applyPreset(name, pcmd, pre) {
+      document.getElementById("preamblecmd").value = (name !== null && pre) ? pre : "";
       document.getElementById("addpreset").checked = name !== null;
       if (name !== null) document.getElementById("presetname").value = name;
       document.getElementById("presetcmd").value = (name !== null && pcmd) ? pcmd : "";
@@ -777,7 +781,7 @@ updated: December 14, 2026
         selected = -1;
         if (validId(r.id)) document.getElementById("iconid").value = r.id;
         document.getElementById("permanent").checked = r.perm;
-        applyPreset(r.pres, r.pcmd);
+        applyPreset(r.pres, r.pcmd, r.pre);
         err.textContent = "";
         render();
       } catch (e) {
@@ -833,7 +837,7 @@ updated: December 14, 2026
       selected = -1;
       if (validId(r.id)) sel.value = r.id;
       document.getElementById("permanent").checked = r.perm;
-      applyPreset(r.pres, r.pcmd);
+      applyPreset(r.pres, r.pcmd, r.pre);
     }
     // start from ?icon=0:R2cIo... (a shared design), else the last design in this browser, else the default
     var loaded = false, q = new URLSearchParams(window.location.search).get("icon");
