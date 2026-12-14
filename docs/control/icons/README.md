@@ -82,9 +82,9 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
 <span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
-<span id="pcmdrow" style="display: none">&nbsp; Preset Labs Settings: <input type="text" id="presetcmd" size="30" value=""><br></span>
-<span id="preamblerow" style="display: none">&nbsp; Present Mode Type (e.g. mV, mT, mTW etc): <input type="text" id="preamblecmd" size="20" value=""><br></span>
-<span id="postamblerow" style="display: none">&nbsp; Present Settings (e.g. r4Tp120, r1p240 etc. etc): <input type="text" id="postamblecmd" size="20" value=""><br></span>
+<span id="pcmdrow" style="display: none">&nbsp; Preset Labs Settings (e.g. $NR01=1): <input type="text" id="presetcmd" size="43" value=""><br></span>
+<span id="preamblerow" style="display: none">&nbsp; Preset Mode Type (e.g. mV, mT, mTW etc): <input type="text" id="preamblecmd" size="20" value=""><br></span>
+<span id="postamblerow" style="display: none">&nbsp; Preset Settings (e.g. r4Tp120, r1p240 etc. etc): <input type="text" id="postamblecmd" size="20" value=""><br></span>
 <span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
