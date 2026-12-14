@@ -30,9 +30,9 @@ or in advanced setups, such as multiple cameras time synchronization or delayed 
 your GoPro, this update simply adds more features.  Safe to install, safe to use, only the extended feature are experimental and they are all off by default. 
 
 Nightly Builds (for latest and greatest features, less tested, more feedback needed)
-- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_Nightly) - v4.10.71, Dec 12, 2026
-- [MISSION 1 PRO](https://bit.ly/LABS_M1P_Nightly) - v4.10.71, Dec 12, 2026
-- [MISSION 1](https://bit.ly/LABS_M1_Nightly) - v4.10.71, Dec 12, 2026
+- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_Nightly) - v4.10.71, Dec 14, 2026
+- [MISSION 1 PRO](https://bit.ly/LABS_M1P_Nightly) - v4.10.71, Dec 14, 2026
+- [MISSION 1](https://bit.ly/LABS_M1_Nightly) - v4.10.71, Dec 14, 2026
 <br>Nightly [release notes](https://github.com/gopro/labs/discussions/1897) and feedback
 
 Download the official GoPro Labs firmware for current shipping cameras (safest):
