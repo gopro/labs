@@ -83,6 +83,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
 <span id="presetrow" style="display: none">&nbsp; Preset name: <input type="text" id="presetname" maxlength="16" size="18" value="Labs"></span><br>
 <span id="pcmdrow" style="display: none">&nbsp; Custom Labs Settings: <input type="text" id="presetcmd" size="40" value=""><br></span>
+<span id="preamblerow" style="display: none">&nbsp; Mode Settings: <input type="text" id="preamblerow" size="40" value=""><br></span>
 <span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
@@ -96,7 +97,7 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button> <s
 
 **Compatibility:** Labs enabled Mission series cameras
 
-updated: December 10, 2026
+updated: December 14, 2026
 
 [More features](..) for Labs enabled cameras
 
@@ -366,13 +367,16 @@ updated: December 10, 2026
     document.getElementById("presetrow").style.display = addp ? "" : "none";
     document.getElementById("presethint").style.display = addp ? "" : "none";
     document.getElementById("pcmdrow").style.display = addp ? "" : "none";
+    document.getElementById("preamblerow").style.display = addp ? "" : "none";
     var pname = presetName();
     var withPreset = addp && pname && shapes.length;
     document.getElementById("qrlabel").textContent = withPreset ? "GoPro Labs Preset: " + pname : "Custom Preset Icon";
     var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + (withPreset ? ":" + pname : "") + '"';
     if (withPreset) {
       var pcmd = presetCmd();
+      var precmd = preambleCmd();
       if (pcmd) cmd += '$PCMD="' + pcmd + '"';
+	  if (precmd) cmd = precmd + cmd;
     }
     if (cmd === lastcmd) return;
     lastcmd = cmd;
@@ -394,6 +398,11 @@ updated: December 10, 2026
   // Custom Labs Settings for $PCMD: no double quotes or control characters
   function presetCmd() {
     return document.getElementById("presetcmd").value.replace(/["\x00-\x1f]/g, "").trim();
+  }
+
+  // Custom Labs Settings for $PCMD: no double quotes or control characters
+  function preambleCmd() {
+    return document.getElementById("preamblecmd").value.replace(/["\x00-\x1f]/g, "").trim();
   }
 
   // ---------- PNG with the command in its metadata ----------
