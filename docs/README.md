@@ -1,6 +1,6 @@
 # GoPro Labs
 
-<p id="page-update-notice" data-revision="2026-12-12T00:00:00Z" hidden>
+<p id="page-update-notice" data-revision="2026-12-14T00:00:00Z" hidden>
   <strong>New firmware has been posted since your last visit.</strong>
 </p>
 
