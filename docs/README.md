@@ -1,5 +1,27 @@
 # GoPro Labs
 
+<p id="page-update-notice" data-revision="{{ page.updated }}" hidden>
+  <strong>New firmware has been posted since your last visit.</strong>
+</p>
+
+<script>
+  (() => {
+    const notice = document.getElementById("page-update-notice");
+    const revision = notice.dataset.revision;
+    const key = `last-seen-revision:${location.pathname}`;
+
+    try {
+      const previous = localStorage.getItem(key);
+      if (previous === null || revision > previous) {
+        localStorage.setItem(key, revision);
+        notice.hidden = previous === null;
+      }
+    } catch {
+      // Leave the notice hidden if browser storage is unavailable.
+    }
+  })();
+</script>
+
 ## Firmware
 
 Labs offers experimental firmware program that uses QR codes to control your camera and extend your camera's functionality beyond stocks features. 
