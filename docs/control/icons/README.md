@@ -220,7 +220,7 @@ updated: December 14, 2026
     if (sp && sp[2].trim() && !/PRES\s*=/i.test(sp[2])) {
       var rest = sp[2], pc = rest.match(/^\s*\$PCMD\s*=\s*"([^"]*)"/i);
       if (pc) { pcmd = pc[1]; rest = rest.slice(pc[0].length); }
-      post = rest.trim() || null;
+      post = rest.trim().replace(/^!N/, "") || null;  // the !N before it is added automatically
       t = sp[1];
     }
     var cm = t.match(/\$PCMD\s*=\s*"([^"]*)"\s*$/i);
@@ -421,7 +421,7 @@ updated: December 14, 2026
   
   // Mode Settings: a command after of the icon command (no control characters)
   function postambleCmd() {
-    return document.getElementById("postamblecmd").value.replace(/[\x00-\x1f]/g, "").trim();
+    return document.getElementById("postamblecmd").value.replace(/[\x00-\x1f]/g, "").trim().replace(/^!N/, "");  // !N is added automatically
   }
 
   // ---------- PNG with the command in its metadata ----------
