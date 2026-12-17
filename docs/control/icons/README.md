@@ -21,7 +21,7 @@
   #iconapp .hint { color: #666; font-size: 13px; }
   #iconapp .err { color: #c00; font-size: 13px; }
   #qrcode_txt { max-width: 100%; background: #fff; }
-  #qrcode { background: #fff; padding: 24px; display: inline-block; }
+  #qrcode { background: #fff; padding: 24px; width: 360px; margin: 0 auto; }
   #qrtext { word-break: break-all; }
   #qrcode img, #qrcode canvas { max-width: 100%; height: auto; }
 </style>
