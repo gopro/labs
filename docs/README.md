@@ -1,6 +1,6 @@
 # GoPro Labs
 
-<p id="page-update-notice" data-revision="2026-12-14T00:00:00Z" hidden>
+<p id="page-update-notice" data-revision="2026-12-16T00:00:00Z" hidden>
   <strong>New firmware has been posted since your last visit.</strong>
 </p>
 
@@ -30,9 +30,9 @@ or in advanced setups, such as multiple cameras time synchronization or delayed 
 your GoPro, this update simply adds more features.  Safe to install, safe to use, only the extended feature are experimental and they are all off by default. 
 
 Nightly Builds (for latest and greatest features, less tested, more feedback needed)
-- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_261214) - v4.10.71, Dec 14, 2026
-- [MISSION 1 PRO](https://bit.ly/LABS_M1P_261214) - v4.10.71, Dec 14, 2026
-- [MISSION 1](https://bit.ly/LABS_M1_261214) - v4.10.71, Dec 14, 2026
+- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_261216) - v4.10.71, Dec 16, 2026
+- [MISSION 1 PRO](https://bit.ly/LABS_M1P_261216) - v4.10.71, Dec 16, 2026
+- [MISSION 1](https://bit.ly/LABS_M1_261216) - v4.10.71, Dec 16, 2026
 <br>Nightly [release notes](https://github.com/gopro/labs/discussions/1897) and feedback
 
 Download the official GoPro Labs firmware for current shipping cameras (safest):
@@ -79,6 +79,7 @@ There is a lot in Labs, this is the best page to start [Labs Camera Control](htt
 |---------------------------------------------------------------------------------------------|-----|-----|-----|-----|-----|-----|----|----|----|-----|
 |                                                                                             | ILS  | 360 |     |     | M11 | Bns |    |    |    | 360 |
 | [24.0Hz capture vs 23.976](https://gopro.github.io/labs/control/extensions)                 | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ |
+| [48 fps capture](https://gopro.github.io/labs/control/extensions)                           | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [All Integer frame rates 30.0 vs 29.97](https://gopro.github.io/labs/control/extensions)    | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [NLE proxies](https://gopro.github.io/labs/control/proxies)                                 | ✔️ | 2D️ | ✔️ | ✔️ | ✔️ | ⅓/❌ | ❌ | ❌ | ❌ | ❌ |
 | [Altered File Naming](https://gopro.github.io/labs/control/basename)                        | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
@@ -92,7 +93,7 @@ There is a lot in Labs, this is the best page to start [Labs Camera Control](htt
 | [Distance-Lapse](https://gopro.github.io/labs/control/extensions)                           | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Dive Mode](https://gopro.github.io/labs/control/extensions)                                | ✅ | ❌️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Exposure Display](https://gopro.github.io/labs/control/extensions) current ISO and shutter | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [Exposure Damping](https://gopro.github.io/labs/control/extensions) control                 | ❌️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ |
+| [Exposure Damping](https://gopro.github.io/labs/control/extensions) control                 | ⅓️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ |
 | [Exposure Curve](https://gopro.github.io/labs/control/extensions) custom log encoding       | ❌️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Exposure Min/Max Times](https://gopro.github.io/labs/control/extensions)                   | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Extra Long time-lapse](https://gopro.github.io/labs/control/longtimelapse)                 | ✔️ | ✔️ | ✔️ | ✔️ | ✔️/❌ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
@@ -153,4 +154,4 @@ Key:
 
 Labs is expanding, experiment software for GoPro users [GoPro Labs software](software).
 
-updated: Dec 14, 2026<br>
+updated: Dec 16, 2026<br>
