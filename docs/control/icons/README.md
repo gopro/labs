@@ -20,7 +20,8 @@
   #iconapp .props label { margin-right: 12px; white-space: nowrap; }
   #iconapp .hint { color: #666; font-size: 13px; }
   #iconapp .err { color: #c00; font-size: 13px; }
-  #qrcode_txt { max-width: 100%; }
+  #qrcode_txt { max-width: 100%; background: #fff; }
+  #qrcode { background: #fff; padding: 24px; display: inline-block; }
   #qrtext { word-break: break-all; }
   #qrcode img, #qrcode canvas { max-width: 100%; height: auto; }
 </style>
@@ -72,7 +73,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 </div>
 **Icon to replace:** <select id="iconid"></select>
 
-<div id="qrcode_txt" style="width: 360px">
+<div id="qrcode_txt" style="width: 410px">
   <center>
   <div id="qrcode"></div><br>
   <code id="qrtext"></code><br>
