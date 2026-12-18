@@ -75,7 +75,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <div id="qrcode_txt" style="width: 410px">
   <center>
-  <div id="qrbadge" style="width: 72px; height: 72px; margin: 12px auto 0; line-height: 0;"></div>
+  <div id="qrbadge" style="box-sizing: content-box; width: 72px; height: 72px; padding: 8px; background: #009EDF; border-radius: 6px; margin: 12px auto 0; line-height: 0;"></div>
   <div id="qrcode"></div><br>
   <code id="qrtext"></code><br>
   <b><font color="#005CAC" id="qrlabel">Custom Preset Icon</font></b> <small id="qrsize"></small>
@@ -343,9 +343,8 @@ updated: December 14, 2026
     var doc = svgDoc(shapes);
     document.getElementById("prevBig").innerHTML = doc.replace('width="24" height="24"', 'width="72" height="72"');
     document.getElementById("prevSmall").innerHTML = doc;
-    // white on blue, the same size as the large preview: saved with the QR code image
-    document.getElementById("qrbadge").innerHTML = doc.replace('width="24" height="24"', 'width="72" height="72"')
-      .replace('viewBox="0 0 24 24">', 'viewBox="0 0 24 24">\n<rect width="24" height="24" fill="#009EDF"/>');
+    // white on blue, the same size and rounded corners as the large preview: saved with the QR code image
+    document.getElementById("qrbadge").innerHTML = doc.replace('width="24" height="24"', 'width="72" height="72"');
   }
 
   function updateButtons() {
