@@ -75,7 +75,11 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <div id="qrcode_txt" style="width: 410px">
   <center>
-  <div id="qrbadge" style="box-sizing: content-box; width: 72px; height: 72px; padding: 8px; background: #009EDF; border-radius: 6px; margin: 12px auto 0; line-height: 0;"></div>
+  <div style="display: flex; align-items: center; width: 408px; margin: 12px auto 0;">
+    <div id="qrleft" style="flex: 1; text-align: right; padding-right: 12px; font-weight: bold; color: #005CAC; font-size: 16px; line-height: 1.2; word-break: break-word;"></div>
+    <div id="qrbadge" style="box-sizing: content-box; width: 72px; height: 72px; padding: 8px; background: #009EDF; border-radius: 6px; line-height: 0;"></div>
+    <div id="qrright" style="flex: 1; text-align: left; padding-left: 12px; font-weight: bold; color: #005CAC; font-size: 16px; line-height: 1.2; word-break: break-word;"></div>
+  </div>
   <div id="qrcode"></div><br>
   <code id="qrtext"></code><br>
   <b><font color="#005CAC" id="qrlabel">Custom Preset Icon</font></b> <small id="qrsize"></small>
@@ -386,7 +390,10 @@ updated: December 14, 2026
     document.getElementById("postamblerow").style.display = addp ? "" : "none";
     var pname = presetName();
     var withPreset = addp && pname && shapes.length;
-    document.getElementById("qrlabel").textContent = withPreset ? "GoPro Labs Preset: " + pname : "Custom Preset Icon";
+    // a preset: "GoPro Labs Preset" left of the icon, its name right of it; otherwise the caption below the QR code
+    document.getElementById("qrlabel").textContent = withPreset ? "" : "Custom Preset Icon";
+    document.getElementById("qrleft").textContent = withPreset ? "GoPro Labs Preset" : "";
+    document.getElementById("qrright").textContent = withPreset ? pname : "";
     var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + (withPreset ? ":" + pname : "") + '"';
     if (withPreset) {
       var pcmd = presetCmd();
