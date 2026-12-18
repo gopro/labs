@@ -1,4 +1,4 @@
-# Custom Preset Icons
+# Custom Preset Icons (Animated QR)
 
 <script src="../../jquery.min.js"></script>
 <script src="../../qrcodeborder.js"></script>
@@ -24,9 +24,16 @@
   #qrcode { background: #eee; padding: 16px; width: 360px; margin: 0 auto; }
   #qrtext { word-break: break-all; }
   #qrcode img, #qrcode canvas { max-width: 100%; height: auto; }
+  #qrcode.anim > :not(#qrframe) { display: none !important; }  /* the library's own image, which it may show late */
+  #qrcode:not(.anim) > #qrframe { display: none !important; }
+  #animrow { margin: 8px 0; }
+  #animrow label { margin-right: 12px; white-space: nowrap; }
+  #animrow button { margin: 2px 2px; padding: 2px 10px; }
 </style>
 
 Replace the camera's preset icons with your own. Draw an icon below, then show the QR code to a Labs enabled camera. The new icon is saved it on the SD card.
+
+This version splits long commands into an animated QR code: up to 9 smaller, easier to read codes shown in a loop. Hold the camera steady on the animation; it shows "QR 2/3" as parts are read, then runs the command once all the parts are in. Short commands still use a single code.
 
 <div id="iconapp">
 <div class="row">
@@ -78,12 +85,20 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
   <div style="display: flex; align-items: center; width: 408px; margin: 12px auto 0;">
     <div id="qrleft" style="flex: 1; text-align: right; padding-right: 12px; font-weight: bold; color: #005CAC; font-size: 16px; line-height: 1.2; word-break: break-word;"></div>
     <div id="qrbadge" style="box-sizing: content-box; width: 72px; height: 72px; padding: 8px; background: #009EDF; border-radius: 6px; line-height: 0;"></div>
-    <div id="qrright" style="flex: 1; text-align: left; padding-left: 12px; font-weight: bold; color: #005CAC; font-size: 16px; line-height: 1.2; word-break: break-word;"></div>
+    <div id="qrright" style="flex: 1; text-align: left; padding-left: 12px; font-weight: bold; color: #005CAC; font-size: 16px; line-height: 1.2; word-break: break-word;"><span id="qrpname"></span><div id="qrpartno"></div></div>
   </div>
-  <div id="qrcode"></div><br>
+  <div id="qrcode"><img id="qrframe" alt="Animated QR code" style="display: none"></div><br>
   <code id="qrtext"></code><br>
-  <b><font color="#005CAC" id="qrlabel">Custom Preset Icon</font></b> <small id="qrsize"></small>
+  <b><font color="#005CAC" id="qrlabel"></font></b> <small id="qrsize"></small>
   </center>
+</div>
+<div id="qrrender" style="display: none"></div>
+
+<div id="animrow">
+<label>Characters per code <input type="range" id="chunk" min="30" max="150" step="5" value="60"> <b id="chunktxt">60</b></label>
+<label>Frame time <input type="range" id="frame" min="100" max="400" step="50" value="200"> <b id="frametxt">200</b> ms</label><br>
+<span class="hint" id="qrpart"></span> <span class="err" id="qrwarn"></span>
+<span id="animbtns" style="display: none"><button id="pauseBtn">Pause</button> <button id="stepBtn">Step</button></span>
 </div>
 
 <input type="checkbox" id="addpreset" name="addpreset"> <label for="addpreset">Also add a preset with this icon</label>
@@ -91,20 +106,19 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <span id="pcmdrow" style="display: none">&nbsp; Preset Labs Settings (e.g. $NR01=1): <input type="text" id="presetcmd" size="43" value=""><br></span>
 <span id="preamblerow" style="display: none">&nbsp; Preset Mode Type (e.g. mV, mT, mTW etc.): <input type="text" id="preamblecmd" size="20" value=""><br></span>
 <span id="postamblerow" style="display: none">&nbsp; Preset Settings (e.g. r4Tp120, r1p240 etc.): <input type="text" id="postamblecmd" size="20" value=""><br></span>
-<span class="hint" id="presethint" style="display: none">The new preset uses the camera's current settings and mode. <br></span>
-<input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
-<span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
 
-<button id="copyImg">Copy Image to Clipboard</button> <button id="savePng">Save QRCode PNG</button>
+<button id="copyImg">Copy Image to Clipboard</button> <button id="savePng">Save QRCode PNG</button> <button id="saveGif" style="display: none">Save QRCode GIF</button>
 <br>
 <br>
 Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button> <span class="hint" id="status"></span>
 
 **Edit an existing icon:** paste its share URL <input type="text" id="importtxt" size="40"> <button id="importBtn">Load</button> <span class="err" id="importerr"></span>
 
-**Compatibility:** Labs enabled Mission series cameras
+**Or load a saved QR code image:** <input type="file" id="importfile" accept=".png,.gif,image/png,image/gif"> <span class="hint">or drop a PNG or GIF saved from this page anywhere on the page</span> <span class="err" id="imgerr"></span>
 
-updated: December 14, 2026
+**Compatibility:** Latest Labs enabled Mission series cameras only.
+
+updated: December 18, 2026
 
 [More features](..) for Labs enabled cameras
 
@@ -151,7 +165,69 @@ updated: December 14, 2026
   function arc(rx, ry, large, dx, dy) { return c2("a", rx, ry) + (large ? " 0 1 1 " : " 0 0 1 ") + num(dx * 50) + " " + num(dy * 50); }
   function rnd(f) { return f < 0 ? Math.ceil(f - 0.5) : Math.floor(f + 0.5); }
 
+  // ---------- rotation: "T<a>" before a shape turns it a * 7.5 degrees clockwise about its centre ----------
+  // (the same maths as the camera, labs_icon_rotated_shape; a circle is unchanged)
+  function rotCenter(s) {
+    var v = s.v;
+    switch (s.op) {
+      case "R": case "Q": return [v[0] + v[2] / 2, v[1] + v[3] / 2];
+      case "O": case "V": return [v[0], v[1]];
+      case "W": return [(v[0] + v[2]) / 2, (v[1] + v[3]) / 2];
+    }
+    var minx = v[0], maxx = v[0], miny = v[1], maxy = v[1];
+    for (var k = 2; k < v.length; k += 2) {
+      minx = Math.min(minx, v[k]); maxx = Math.max(maxx, v[k]);
+      miny = Math.min(miny, v[k + 1]); maxy = Math.max(maxy, v[k + 1]);
+    }
+    return [(minx + maxx) / 2, (miny + maxy) / 2];
+  }
+
+  function rotatedPath(s) {
+    var v = s.v, c = rotCenter(s), a = s.rot * 7.5 * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), d = "";
+    function pt(x, y) {
+      var dx = x - c[0], dy = y - c[1];
+      return num(rnd((c[0] + dx * cs - dy * sn) * 50)) + " " + num(rnd((c[1] + dx * sn + dy * cs) * 50));
+    }
+    function cmd(op, x, y) { return op + pt(x, y); }
+    function arc(rx, ry, large, x, y) { return "A" + num(rx * 50) + " " + num(ry * 50) + " " + num(s.rot * 750) + (large ? " 1 1 " : " 0 1 ") + pt(x, y); }
+    switch (s.op) {
+      case "R":
+        return cmd("M", v[0], v[1]) + cmd("L", v[0] + v[2], v[1]) + cmd("L", v[0] + v[2], v[1] + v[3]) + cmd("L", v[0], v[1] + v[3]) + "z";
+      case "Q": {
+        var x = v[0], y = v[1], w = v[2], h = v[3], q = v[4];
+        if (q * 2 > w) q = Math.floor(w / 2);
+        if (q * 2 > h) q = Math.floor(h / 2);
+        d = cmd("M", x + q, y) + cmd("L", x + w - q, y);
+        if (q) d += arc(q, q, 0, x + w, y + q);
+        d += cmd("L", x + w, y + h - q);
+        if (q) d += arc(q, q, 0, x + w - q, y + h);
+        d += cmd("L", x + q, y + h);
+        if (q) d += arc(q, q, 0, x, y + h - q);
+        d += cmd("L", x, y + q);
+        if (q) d += arc(q, q, 0, x + q, y);
+        return d + "z";
+      }
+      case "V":
+        return cmd("M", v[0] - v[2], v[1]) + arc(v[2], v[3], 1, v[0] + v[2], v[1]) + arc(v[2], v[3], 1, v[0] - v[2], v[1]) + "z";
+      case "P":
+        d = cmd("M", v[0], v[1]);
+        for (var k = 2; k < v.length; k += 2) d += cmd("L", v[k], v[k + 1]);
+        return d + "z";
+      case "W": {
+        var x0 = c[0] + (v[0] - c[0]) * cs - (v[1] - c[1]) * sn, y0 = c[1] + (v[0] - c[0]) * sn + (v[1] - c[1]) * cs;
+        var x1 = c[0] + (v[2] - c[0]) * cs - (v[3] - c[1]) * sn, y1 = c[1] + (v[2] - c[0]) * sn + (v[3] - c[1]) * cs;
+        var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy), half = v[4] * 0.5, px = 0, py = 0;
+        if (len > 0) { px = rnd(-dy / len * half * 50); py = rnd(dx / len * half * 50); }
+        var ax = rnd(x0 * 50), ay = rnd(y0 * 50), bx = rnd(x1 * 50), by = rnd(y1 * 50);
+        return "M" + num(ax + px) + " " + num(ay + py) + "L" + num(bx + px) + " " + num(by + py) +
+               "L" + num(bx - px) + " " + num(by - py) + "L" + num(ax - px) + " " + num(ay - py) + "z";
+      }
+    }
+    return "";
+  }
+
   function shapePath(s) {
+    if (s.rot && s.op !== "O") return rotatedPath(s);
     var v = s.v, d = "";
     switch (s.op) {
       case "R":
@@ -209,7 +285,7 @@ updated: December 14, 2026
   // ---------- QR text ----------
   function encode(list) {
     return list.map(function (s, i) {
-      return (s.cut && i > 0 ? "X" : "") + s.op + s.v.map(function (c) { return ALPHA.charAt(c); }).join("");
+      return (s.cut && i > 0 ? "X" : "") + (s.rot ? "T" + ALPHA.charAt(s.rot) : "") + s.op + s.v.map(function (c) { return ALPHA.charAt(c); }).join("");
     }).join("");
   }
 
@@ -243,13 +319,17 @@ updated: December 14, 2026
       var c = t.indexOf(":");
       if (c >= 0) { pres = t.slice(c + 1); t = t.slice(0, c); }  // "...:Preset Name"
     }
-    var list = [], i = 0, cut = false;
+    var list = [], i = 0, cut = false, rot = 0, rotSet = false;
     t = t.replace(/\s+/g, "");
     while (i < t.length) {
       var op = t.charAt(i);
       if (op === "X") {
         if (!list.length || cut) throw "unexpected X at " + (i + 1);
         cut = true; i++; continue;
+      }
+      if (op === "T") {  // T<a>: the next shape is turned a * 7.5 degrees
+        if (rotSet || ALPHA.indexOf(t.charAt(i + 1)) < 0 || i + 1 >= t.length) throw "bad rotation (T) at " + (i + 1);
+        rot = ALPHA.indexOf(t.charAt(i + 1)); rotSet = true; i += 2; continue;
       }
       if (OPS.indexOf(op) < 0) throw "unknown shape '" + op + "' at " + (i + 1);
       var start = i, v = [];
@@ -258,10 +338,11 @@ updated: December 14, 2026
       if ((op === "R" && n !== 4) || (op === "Q" && n !== 5) || (op === "O" && n !== 3) || (op === "V" && n !== 4) ||
           (op === "W" && n !== 5) || (op === "P" && (n < 6 || n % 2 || n > 64)))
         throw NAMES[op] + " at " + (start + 1) + " has the wrong number of values";
-      list.push({ op: op, v: v, cut: cut });
-      cut = false;
+      list.push({ op: op, v: v, cut: cut, rot: rot });
+      cut = false; rot = 0; rotSet = false;
     }
     if (cut) throw "X at the end";
+    if (rotSet) throw "T at the end";
     return { id: id, shapes: list, perm: perm, pres: pres, pcmd: pcmd, pre: pre, post: post };
   }
 
@@ -304,9 +385,16 @@ updated: December 14, 2026
     });
 
     if (tool === "select" && selected >= 0 && shapes[selected]) {
-      handlePoints(shapes[selected]).forEach(function (h, k) {
-        el("circle", { cx: h[0] / 2, cy: h[1] / 2, r: 0.4, fill: "#fff", stroke: "#009FDF", "stroke-width": "0.12", "data-h": k }, ed).style.cursor = "pointer";
-      });
+      var hs = shapes[selected];
+      if (!hs.rot)  // resize handles are for an unrotated shape: set its rotation back to 0 to resize
+        handlePoints(hs).forEach(function (h, k) {
+          el("circle", { cx: h[0] / 2, cy: h[1] / 2, r: 0.4, fill: "#fff", stroke: "#009FDF", "stroke-width": "0.12", "data-h": k }, ed).style.cursor = "pointer";
+        });
+      if (hs.op !== "O") {  // rotate handle: a stalk from the centre, turned with the shape
+        var rc = rotCenter(hs), rh = rotHandlePos(hs);
+        el("line", { x1: rc[0] / 2, y1: rc[1] / 2, x2: rh[0] / 2, y2: rh[1] / 2, stroke: "#009FDF", "stroke-width": "0.08", "stroke-dasharray": "0.3 0.2" }, ed);
+        el("circle", { cx: rh[0] / 2, cy: rh[1] / 2, r: 0.5, fill: "#009FDF", stroke: "#fff", "stroke-width": "0.12", "data-r": 1 }, ed).style.cursor = "grab";
+      }
     }
 
     if (poly && poly.length) {
@@ -337,7 +425,7 @@ updated: December 14, 2026
     shapes.forEach(function (s, i) {
       var li = document.createElement("li");
       li.className = i === selected ? "sel" : "";
-      li.textContent = (i + 1) + ". " + NAMES[s.op] + (s.cut && i > 0 ? " (cut-out)" : "");
+      li.textContent = (i + 1) + ". " + NAMES[s.op] + (s.rot ? ", " + (s.rot * 7.5) + "\u00b0" : "") + (s.cut && i > 0 ? " (cut-out)" : "");
       li.onclick = function () { selected = i; setTool("select"); render(); };
       ul.appendChild(li);
     });
@@ -381,20 +469,17 @@ updated: December 14, 2026
   function updateQR() {
     var id = document.getElementById("iconid").value;  // "" is Auto
     var auto = id === "";
-    var perm = document.getElementById("permanent").checked;
     var addp = document.getElementById("addpreset").checked;
     document.getElementById("presetrow").style.display = addp ? "" : "none";
-    document.getElementById("presethint").style.display = addp ? "" : "none";
     document.getElementById("pcmdrow").style.display = addp ? "" : "none";
     document.getElementById("preamblerow").style.display = addp ? "" : "none";
     document.getElementById("postamblerow").style.display = addp ? "" : "none";
     var pname = presetName();
     var withPreset = addp && pname && shapes.length;
     // a preset: "GoPro Labs Preset" left of the icon, its name right of it; otherwise the caption below the QR code
-    document.getElementById("qrlabel").textContent = withPreset ? "" : "Custom Preset Icon";
-    document.getElementById("qrleft").innerHTML = withPreset ? "GoPro<br>Labs<br>Preset" : "";  // one word per line, right aligned
-    document.getElementById("qrright").textContent = withPreset ? pname : "";
-    var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + (withPreset ? ":" + pname : "") + '"';
+    document.getElementById("qrleft").innerHTML = withPreset ? "GoPro<br>Labs<br>Preset" : "Custom<br>Preset<br>Icon";  // one word per line, right aligned
+    document.getElementById("qrpname").textContent = withPreset ? pname : "";
+    var cmd = '*ICON="' + id + ":" + encode(shapes) + (withPreset ? ":" + pname : "") + '"';
     if (withPreset) {
       var pcmd = presetCmd();
       var precmd = preambleCmd();
@@ -406,13 +491,12 @@ updated: December 14, 2026
     if (cmd === lastcmd) return;
     lastcmd = cmd;
     if (ready) { try { localStorage.setItem(STORE, cmd); } catch (e) { } }
-    qrcode.clear();
-    qrcode.makeCode(cmd);
+    showQR(cmd);
     document.getElementById("qrtext").textContent = cmd;
-    document.getElementById("qrsize").textContent = shapes.length ? (perm ? "(permanent)" : "") :
+    document.getElementById("qrsize").textContent = shapes.length ? "" :
       auto ? "(no shapes: the camera rejects this)" :
-      "(removes " + (perm ? "permanent " : "") + "custom icon " + id + ")";
-    clipcopy = "https://gopro.github.io/labs/control/set/?cmd=" + encodeURIComponent(cmd) + "&title=Custom%20Preset%20Icon%20" + (auto ? "Auto" : id);
+      "(removes custom icon " + id + ")";
+    clipcopy = "https://gopro.github.io/labs/control/icons/?icon=" + encodeURIComponent(cmd);  // reopens this design for editing, like Edit an existing icon
   }
 
   // preset name for $PRES: up to 16 characters, no quotes or control characters
@@ -433,6 +517,255 @@ updated: December 14, 2026
   // Mode Settings: a command after of the icon command (no control characters)
   function postambleCmd() {
     return document.getElementById("postamblecmd").value.replace(/[\x00-\x1f]/g, "").trim().replace(/^!N/, "");  // !N is added automatically
+  }
+
+  // ---------- animated QR: a long command split into parts "<k><N>..." shown in a loop ----------
+  // Part k of N starts with the two digits k and N (13, 23, 33 for 3 parts). No Labs command starts
+  // with a digit, so the camera knows these are parts. It collects them in any order and runs the
+  // joined command once all N are read.
+  var MAXPARTS = 9, CAMMAX = 399;  // camera limit for the joined command, in characters
+  var renderer = null;  // hidden QRCode used to draw each part
+  var frames = [];      // data URLs of the parts, empty for a single (static) code
+  var frameIdx = 0, animT = null, paused = false;
+
+  function frameMs() { return +document.getElementById("frame").value; }
+
+  // split by characters (code points, never inside a UTF-8 sequence) into equal parts, so every
+  // part needs the same QR version
+  function splitCmd(cmd, chunk) {
+    var ch = Array.from(cmd);
+    if (ch.length <= chunk) return [cmd];
+    var n = Math.min(MAXPARTS, Math.ceil(ch.length / chunk));
+    var base = Math.floor(ch.length / n), extra = ch.length % n, out = [], p = 0;
+    for (var k = 0; k < n; k++) {
+      var len = base + (k < extra ? 1 : 0);
+      out.push(String(k + 1) + String(n) + ch.slice(p, p + len).join(""));
+      p += len;
+    }
+    return out;
+  }
+
+  function stopAnim() { if (animT) { clearInterval(animT); animT = null; } }
+  function startAnim() {
+    stopAnim();
+    if (frames.length > 1 && !paused)
+      animT = setInterval(function () { showFrame((frameIdx + 1) % frames.length); }, frameMs());
+  }
+  function showFrame(k) {
+    frameIdx = k;
+    document.getElementById("qrframe").src = frames[k];
+    document.getElementById("qrpartno").textContent = (k + 1) + "/" + frames.length;  // under the preset name, in every captured part
+    if (paused) document.getElementById("qrpart").textContent = partInfo() + " Showing part " + (k + 1) + " of " + frames.length + ".";
+  }
+  function partInfo() {
+    var len = Array.from(lastcmd).length;
+    if (frames.length <= 1) return len + " characters in one code.";
+    var loop = (frames.length * frameMs() / 1000).toFixed(1);
+    return frames.length + " codes of about " + Math.ceil(len / frames.length) + " characters, " + frameMs() + " ms each (" + loop + " s loop).";
+  }
+
+  function showQR(cmd) {
+    var qrEl = document.getElementById("qrcode"), img = document.getElementById("qrframe");
+    var parts = renderer ? splitCmd(cmd, +document.getElementById("chunk").value) : [cmd];
+    var canvas = document.querySelector("#qrrender canvas");
+    stopAnim();
+    frames = [];
+    if (parts.length > 1 && canvas) {
+      frames = parts.map(function (p) { renderer.clear(); renderer.makeCode(p); return canvas.toDataURL("image/png"); });
+      qrEl.classList.add("anim");
+      img.style.display = "block";
+      showFrame(frameIdx < frames.length ? frameIdx : 0);
+      startAnim();
+    } else {
+      qrEl.classList.remove("anim");
+      document.getElementById("qrpartno").textContent = "";
+      img.style.display = "none";
+      qrcode.clear();
+      qrcode.makeCode(cmd);  // shows the library's own image again
+    }
+    var len = Array.from(cmd).length;
+    document.getElementById("animbtns").style.display = frames.length > 1 ? "" : "none";
+    document.getElementById("savePng").textContent = frames.length > 1 ? "Save QRCode PNG (tiled)" : "Save QRCode PNG";
+    document.getElementById("saveGif").style.display = frames.length > 1 ? "" : "none";
+    document.getElementById("qrpart").textContent = partInfo();
+    document.getElementById("qrwarn").textContent = len > CAMMAX ? "Too long for the camera: " + len + " of " + CAMMAX + " characters." : "";
+  }
+
+  // ---------- animated GIF of the QR card ----------
+  function lzw(px, out) {  // GIF LZW, 8 bit pixels
+    var clear = 256, eoi = 257, size = 9, next = 258, dict = new Map();
+    var acc = 0, nbits = 0, block = [];
+    function emit(code) {
+      acc |= code << nbits; nbits += size;
+      while (nbits >= 8) {
+        block.push(acc & 255); acc >>>= 8; nbits -= 8;
+        if (block.length === 255) { out.push(255); Array.prototype.push.apply(out, block); block = []; }
+      }
+    }
+    out.push(8);  // minimum code size
+    emit(clear);
+    var prefix = px[0];
+    for (var i = 1; i < px.length; i++) {
+      var k = px[i], key = prefix * 256 + k, hit = dict.get(key);
+      if (hit !== undefined) { prefix = hit; continue; }
+      emit(prefix);
+      if (next === 4096) { emit(clear); dict.clear(); next = 258; size = 9; }
+      else { if (next >= (1 << size)) size++; dict.set(key, next++); }
+      prefix = k;
+    }
+    emit(prefix);
+    emit(eoi);
+    if (nbits > 0) block.push(acc & 255);
+    if (block.length) { out.push(block.length); Array.prototype.push.apply(out, block); }
+    out.push(0);
+  }
+
+  function gifBytes(canvases, delayMs, comment) {
+    var w = canvases[0].width, h = canvases[0].height, datas = [];
+    canvases.forEach(function (c) {
+      if (c.width !== w || c.height !== h) {
+        var t = document.createElement("canvas"); t.width = w; t.height = h;
+        var tc = t.getContext("2d"); tc.fillStyle = "#fff"; tc.fillRect(0, 0, w, h); tc.drawImage(c, 0, 0); c = t;
+      }
+      datas.push(c.getContext("2d").getImageData(0, 0, w, h).data);
+    });
+    // exact palette when there are 256 colours or fewer, else a 6x7x6 colour cube (black and white stay exact)
+    var map = new Map(), pal = [], exact = true, f, i, key;
+    for (f = 0; f < datas.length && exact; f++) {
+      var d = datas[f];
+      for (i = 0; i < d.length; i += 4) {
+        key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+        if (!map.has(key)) {
+          if (pal.length === 256) { exact = false; break; }
+          map.set(key, pal.length); pal.push(key);
+        }
+      }
+    }
+    if (!exact) {
+      pal = [];
+      for (var r = 0; r < 6; r++) for (var g = 0; g < 7; g++) for (var b = 0; b < 6; b++)
+        pal.push((Math.round(r * 51) << 16) | (Math.round(g * 42.5) << 8) | Math.round(b * 51));
+    }
+    while (pal.length < 256) pal.push(0);
+
+    var out = [], enc = new TextEncoder();
+    function u16(v) { out.push(v & 255, (v >> 8) & 255); }
+    function str(s) { for (var j = 0; j < s.length; j++) out.push(s.charCodeAt(j)); }
+    str("GIF89a"); u16(w); u16(h); out.push(0xF7, 0, 0);  // global colour table of 256
+    pal.forEach(function (c) { out.push((c >> 16) & 255, (c >> 8) & 255, c & 255); });
+    out.push(0x21, 0xFF, 11); str("NETSCAPE2.0"); out.push(3, 1, 0, 0, 0);  // loop forever
+    var cm = enc.encode(comment);  // the command, like the PNG's GoProQR text
+    out.push(0x21, 0xFE);
+    for (i = 0; i < cm.length; i += 255) { var part = cm.subarray(i, i + 255); out.push(part.length); Array.prototype.push.apply(out, part); }
+    out.push(0);
+    var delay = Math.max(2, Math.round(delayMs / 10));  // hundredths of a second
+    datas.forEach(function (d) {
+      out.push(0x21, 0xF9, 4, 0x04); u16(delay); out.push(0, 0);  // do not dispose, no transparency
+      out.push(0x2C); u16(0); u16(0); u16(w); u16(h); out.push(0);
+      var px = new Uint8Array(w * h);
+      for (var p = 0, j = 0; j < d.length; j += 4, p++) {
+        if (exact) px[p] = map.get((d[j] << 16) | (d[j + 1] << 8) | d[j + 2]);
+        else px[p] = Math.round(d[j] / 51) * 42 + Math.round(d[j + 1] / 42.5) * 6 + Math.round(d[j + 2] / 51);
+      }
+      lzw(px, out);
+    });
+    out.push(0x3B);
+    return new Uint8Array(out);
+  }
+
+  // capture the QR card once per part (the animation pauses while capturing)
+  function captureFrames() {
+    var card = document.querySelector("#qrcode_txt"), keep = frameIdx, caps = [], k = 0;
+    stopAnim();
+    return new Promise(function (resolve, reject) {
+      function next() {
+        if (k === frames.length) { showFrame(keep); startAnim(); resolve(caps); return; }
+        showFrame(k);
+        html2canvas(card).then(function (c) { caps.push(c); k++; next(); }, function (e) { showFrame(keep); startAnim(); reject(e); });
+      }
+      next();
+    });
+  }
+
+  // the image for Save PNG and Copy: the card, or for an animated code every part left to right
+  function cardImage() {
+    if (frames.length <= 1) return html2canvas(document.querySelector("#qrcode_txt"));
+    return captureFrames().then(function (caps) {
+      var w = 0, h = 0;
+      caps.forEach(function (c) { w += c.width; h = Math.max(h, c.height); });
+      var t = document.createElement("canvas"); t.width = w; t.height = h;
+      var tc = t.getContext("2d"), x = 0;
+      tc.fillStyle = "#fff"; tc.fillRect(0, 0, w, h);
+      caps.forEach(function (c) { tc.drawImage(c, x, 0); x += c.width; });
+      return t;
+    });
+  }
+  function canvasBlob(canvas) { return new Promise(function (resolve) { canvas.toBlob(resolve, "image/png"); }); }
+
+  function saveGif() {
+    var cmd = lastcmd, name = pngFileName().replace(/\.png$/, ".gif"), ms = frameMs();
+    flash("Making the GIF...");
+    captureFrames().then(function (caps) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([gifBytes(caps, ms, "GoProQR:" + cmd)], { type: "image/gif" }));
+      a.download = name;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      flash("GIF saved: " + caps.length + " parts, " + ms + " ms each.");
+    });
+  }
+
+  // ---------- read the command back from a saved PNG (tEXt/iTXt "GoProQR") or GIF (comment "GoProQR:...") ----------
+  function imageCommand(bytes) {
+    var utf8 = new TextDecoder(), p, z, q;
+    if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+      var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      for (p = 8; p + 12 <= bytes.length; ) {
+        var len = dv.getUint32(p), type = String.fromCharCode(bytes[p + 4], bytes[p + 5], bytes[p + 6], bytes[p + 7]);
+        var data = bytes.subarray(p + 8, p + 8 + len);
+        if (type === "tEXt" || type === "iTXt") {
+          z = data.indexOf(0);
+          if (z > 0 && utf8.decode(data.subarray(0, z)) === "GoProQR") {
+            if (type === "tEXt") return new TextDecoder("latin1").decode(data.subarray(z + 1));
+            if (data[z + 1] !== 0) return null;  // compressed text (never written by this page)
+            q = data.indexOf(0, z + 3) + 1;      // skip the language tag
+            q = data.indexOf(0, q) + 1;          // and the translated keyword
+            return q > 0 ? utf8.decode(data.subarray(q)) : null;
+          }
+        }
+        if (type === "IEND") break;
+        p += 12 + len;
+      }
+      return null;
+    }
+    if (bytes.length > 13 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) {  // GIF
+      p = 13;
+      if (bytes[10] & 0x80) p += 3 * (2 << (bytes[10] & 7));  // global colour table
+      while (p < bytes.length) {
+        var b = bytes[p];
+        if (b === 0x21) {  // extension: collect its sub-blocks
+          var label = bytes[p + 1], parts = [], total = 0;
+          for (p += 2; p < bytes.length && bytes[p] !== 0; p += 1 + bytes[p]) {
+            parts.push(bytes.subarray(p + 1, p + 1 + bytes[p]));
+            total += bytes[p];
+          }
+          p++;
+          if (label === 0xFE) {
+            var all = new Uint8Array(total), o = 0;
+            parts.forEach(function (c) { all.set(c, o); o += c.length; });
+            var txt = utf8.decode(all);
+            if (txt.indexOf("GoProQR:") === 0) return txt.slice(8);
+          }
+        } else if (b === 0x2C) {  // image: descriptor, local colour table, LZW data
+          var ip = bytes[p + 9];
+          p += 10;
+          if (ip & 0x80) p += 3 * (2 << (ip & 7));
+          for (p++; p < bytes.length && bytes[p] !== 0; p += 1 + bytes[p]) { }
+          p++;
+        } else break;  // trailer or unknown
+      }
+    }
+    return null;
   }
 
   // ---------- PNG with the command in its metadata ----------
@@ -531,6 +864,25 @@ updated: December 14, 2026
     return b;
   }
 
+  // the rotate handle sits beyond the shape's furthest handle point, in the direction the shape is turned (half units)
+  function rotHandlePos(s) {
+    var c = rotCenter(s), far = 0;
+    handlePoints(s).forEach(function (h) { far = Math.max(far, Math.sqrt(Math.pow(h[0] - c[0], 2) + Math.pow(h[1] - c[1], 2))); });
+    var rr = Math.max(6, far + 3), a = ((s.rot || 0) * 7.5 - 90) * Math.PI / 180;
+    return [Math.max(0, Math.min(MAXV, c[0] + rr * Math.cos(a))), Math.max(0, Math.min(MAXV, c[1] + rr * Math.sin(a)))];
+  }
+  function svgRaw(evt) {  // pointer position in half units, not rounded
+    var pt = ed.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    var p = pt.matrixTransform(ed.getScreenCTM().inverse());
+    return [p.x * 2, p.y * 2];
+  }
+  function rotFromPoint(s, p, shift) {  // the rotation (0-47) that points the handle at p; Shift: 15 degree steps
+    var c = rotCenter(s), ang = Math.atan2(p[1] - c[1], p[0] - c[0]) * 180 / Math.PI + 90, step = shift ? 2 : 1;
+    var k = Math.round(ang / (7.5 * step)) * step;
+    return ((k % 48) + 48) % 48;
+  }
+
   // resize handles of the selected shape (half units)
   function handlePoints(s) {
     var v = s.v, o = [], i;
@@ -582,7 +934,7 @@ updated: December 14, 2026
         if (!w || !h) return null;
         var v = [x, y, w, h];
         if (op === "Q") v.push(+document.getElementById("radius").value);
-        return { op: op, v: v, cut: false };
+        return { op: op, v: v, cut: false, rot: 0 };
       }
       case "O": {
         var r = clampv(Math.sqrt(dx * dx + dy * dy));
@@ -614,6 +966,13 @@ updated: December 14, 2026
   ed.addEventListener("pointerdown", function (evt) {
     var p = svgPoint(evt);
     if (tool === "select") {
+      var rh = evt.target.getAttribute && evt.target.getAttribute("data-r");
+      if (rh !== null && rh !== undefined && selected >= 0) {
+        save();
+        drag = { rotate: true, moved: false };
+        ed.setPointerCapture(evt.pointerId);
+        return;
+      }
       var hh = evt.target.getAttribute && evt.target.getAttribute("data-h");
       if (hh !== null && hh !== undefined && selected >= 0) {
         save();
@@ -651,7 +1010,10 @@ updated: December 14, 2026
 
   ed.addEventListener("pointermove", function (evt) {
     cursor = svgPoint(evt);
-    if (drag && drag.handle !== undefined) {
+    if (drag && drag.rotate) {
+      var nr = rotFromPoint(shapes[selected], svgRaw(evt), evt.shiftKey);
+      if (nr !== (shapes[selected].rot || 0)) { shapes[selected].rot = nr; drag.moved = true; }
+    } else if (drag && drag.handle !== undefined) {
       if (applyHandle(shapes[selected], drag.handle, cursor)) drag.moved = true;
     } else if (drag && tool === "select" && selected >= 0) {
       var dx = cursor[0] - drag.last[0], dy = cursor[1] - drag.last[1];
@@ -705,7 +1067,7 @@ updated: December 14, 2026
   }
 
   var HINTS = {
-    select: "Click a shape to select it, drag to move. Arrow keys move by 0.5 (Shift: 1), Delete removes it.",
+    select: "Click a shape to select it, drag to move, drag a white dot to resize. Drag the blue dot to rotate (Shift: 15\u00b0 steps). Arrow keys move by 0.5 (Shift: 1), Delete removes it.",
     R: "Drag to draw a rectangle.", Q: "Drag to draw a rounded rectangle; set the corner radius first.",
     O: "Drag from the centre outwards.", V: "Drag from the centre to a corner of the ellipse.",
     W: "Drag from one end to the other; set the line width first.",
@@ -739,7 +1101,6 @@ updated: December 14, 2026
       sel.appendChild(o);
     });
     sel.onchange = render;
-    document.getElementById("permanent").onchange = render;
     document.getElementById("addpreset").onchange = render;
     document.getElementById("presetname").oninput = render;
     document.getElementById("presetcmd").oninput = render;
@@ -802,22 +1163,50 @@ updated: December 14, 2026
     document.getElementById("upBtn").onclick = function () { if (selected >= 0 && selected < shapes.length - 1) swap(selected, selected + 1); };
     document.getElementById("downBtn").onclick = function () { if (selected > 0) swap(selected, selected - 1); };
 
-    document.getElementById("importBtn").onclick = function () {
-      var err = document.getElementById("importerr");
+    // load a share URL or a command (the same as opening a share URL)
+    function loadText(text, err) {
       try {
-        var r = decode(document.getElementById("importtxt").value);
+        var r = decode(text);
         save();
         shapes = r.shapes;
         selected = -1;
         if (validId(r.id)) document.getElementById("iconid").value = r.id;
-        document.getElementById("permanent").checked = r.perm;
         applyPreset(r.pres, r.pcmd, r.pre, r.post);
         err.textContent = "";
         render();
+        return true;
       } catch (e) {
         err.textContent = "Could not load: " + e;
+        return false;
       }
+    }
+    document.getElementById("importBtn").onclick = function () {
+      loadText(document.getElementById("importtxt").value, document.getElementById("importerr"));
     };
+
+    function loadImageFile(file) {
+      var err = document.getElementById("imgerr");
+      file.arrayBuffer().then(function (buf) {
+        var cmd = imageCommand(new Uint8Array(buf));
+        if (!cmd) {
+          err.textContent = file.name + ": no GoProQR data. Use a PNG or GIF saved from this page (copied images and screenshots have none).";
+          return;
+        }
+        if (loadText(cmd, err)) flash("Loaded " + file.name + ".");
+      });
+    }
+    document.getElementById("importfile").onchange = function () {
+      if (this.files && this.files[0]) loadImageFile(this.files[0]);
+      this.value = "";  // choosing the same file again still loads it
+    };
+    function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; }
+    document.addEventListener("dragover", function (e) { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+    document.addEventListener("drop", function (e) {
+      if (!hasFiles(e)) return;
+      e.preventDefault();  // don't let the browser open the image instead
+      var f = e.dataTransfer.files[0];
+      if (f) loadImageFile(f);
+    });
 
     document.getElementById("saveSvg").onclick = function () {
       var a = document.createElement("a");
@@ -832,17 +1221,17 @@ updated: December 14, 2026
       navigator.clipboard.writeText(clipcopy).then(function () { flash("URL copied."); })
         .catch(function (e) { flash("Could not copy the URL: " + e); });
     };
+    document.getElementById("saveGif").onclick = saveGif;
     document.getElementById("savePng").onclick = function () {
-      var cmd = lastcmd, name = pngFileName();
-      html2canvas(document.querySelector("#qrcode_txt")).then(function (canvas) {  // the same image as Copy Image to Clipboard
-        canvas.toBlob(function (blob) {
-          blob.arrayBuffer().then(function (buf) {
-            var a = document.createElement("a");
-            a.href = URL.createObjectURL(new Blob([pngWithText(new Uint8Array(buf), "GoProQR", cmd)], { type: "image/png" }));
-            a.download = name;
-            a.click();
-            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-          });
+      var cmd = lastcmd, name = pngFileName(), n = frames.length;
+      if (n > 1) name = name.replace(/\.png$/, "-tiled.png");
+      cardImage().then(canvasBlob).then(function (blob) {  // the same image as Copy Image to Clipboard
+        blob.arrayBuffer().then(function (buf) {
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([pngWithText(new Uint8Array(buf), "GoProQR", cmd)], { type: "image/png" }));
+          a.download = name;
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
         });
       });
     };
@@ -851,22 +1240,36 @@ updated: December 14, 2026
         flash("This browser can't copy images here: use Save QRCode PNG instead.");
         return;
       }
-      html2canvas(document.querySelector("#qrcode_txt")).then(function (canvas) {
-        canvas.toBlob(function (blob) {
-          navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
-            .then(function () { flash("Image copied."); })
-            .catch(function (e) { flash("Could not copy the image: " + e); });
-        });
-      });
+      var n = frames.length;
+      // the ClipboardItem is made now, inside the click, with the image to follow (needed by Safari)
+      navigator.clipboard.write([new ClipboardItem({ "image/png": cardImage().then(canvasBlob) })])
+        .then(function () { flash(n > 1 ? "Image of all " + n + " parts copied." : "Image copied."); })
+        .catch(function (e) { flash("Could not copy the image: " + e); });
     };
 
     qrcode = new QRCode(document.getElementById("qrcode"), { text: '$ICON=":"', width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+    renderer = new QRCode(document.getElementById("qrrender"), { text: '$ICON=":"', width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+    ["chunk", "frame"].forEach(function (id) {
+      document.getElementById(id).oninput = function () {
+        document.getElementById(id + "txt").textContent = this.value;
+        if (lastcmd) showQR(lastcmd);
+      };
+    });
+    document.getElementById("pauseBtn").onclick = function () {
+      paused = !paused;
+      this.textContent = paused ? "Play" : "Pause";
+      if (paused) { stopAnim(); if (frames.length > 1) showFrame(frameIdx); }
+      else { document.getElementById("qrpart").textContent = partInfo(); startAnim(); }
+    };
+    document.getElementById("stepBtn").onclick = function () {
+      if (!paused) document.getElementById("pauseBtn").onclick.call(document.getElementById("pauseBtn"));
+      if (frames.length > 1) showFrame((frameIdx + 1) % frames.length);
+    };
 
     function applyDecoded(r) {
       shapes = r.shapes;
       selected = -1;
       if (validId(r.id)) sel.value = r.id;
-      document.getElementById("permanent").checked = r.perm;
       applyPreset(r.pres, r.pcmd, r.pre, r.post);
     }
     // start from ?icon=0:R2cIo... (a shared design), else the last design in this browser, else the default
