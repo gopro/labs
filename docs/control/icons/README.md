@@ -392,7 +392,7 @@ updated: December 14, 2026
     var withPreset = addp && pname && shapes.length;
     // a preset: "GoPro Labs Preset" left of the icon, its name right of it; otherwise the caption below the QR code
     document.getElementById("qrlabel").textContent = withPreset ? "" : "Custom Preset Icon";
-    document.getElementById("qrleft").textContent = withPreset ? "GoPro Labs Preset" : "";
+    document.getElementById("qrleft").innerHTML = withPreset ? "GoPro<br>Labs<br>Preset" : "";  // one word per line, right aligned
     document.getElementById("qrright").textContent = withPreset ? pname : "";
     var cmd = (perm ? "*" : "$") + 'ICON="' + id + ":" + encode(shapes) + (withPreset ? ":" + pname : "") + '"';
     if (withPreset) {
