@@ -673,6 +673,15 @@ updated: December 18, 2026
     return new Uint8Array(out);
   }
 
+  // resolves once the shown part (#qrframe) is decoded and can be drawn
+  function frameReady() {
+    var img = document.getElementById("qrframe");
+    if (img.decode) return img.decode().catch(function () {});
+    return new Promise(function (resolve) {
+      if (img.complete) resolve(); else { img.onload = img.onerror = function () { resolve(); }; }
+    });
+  }
+
   // capture the QR card once per part (the animation pauses while capturing)
   function captureFrames() {
     var card = document.querySelector("#qrcode_txt"), keep = frameIdx, caps = [], k = 0;
@@ -681,7 +690,9 @@ updated: December 18, 2026
       function next() {
         if (k === frames.length) { showFrame(keep); startAnim(); resolve(caps); return; }
         showFrame(k);
-        html2canvas(card).then(function (c) { caps.push(c); k++; next(); }, function (e) { showFrame(keep); startAnim(); reject(e); });
+        // the new part's image decodes asynchronously: capture only once it is drawn, or a capture shows the part before
+        frameReady().then(function () { return html2canvas(card); })
+          .then(function (c) { caps.push(c); k++; next(); }, function (e) { showFrame(keep); startAnim(); reject(e); });
       }
       next();
     });
