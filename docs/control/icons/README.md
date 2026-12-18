@@ -62,7 +62,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <div class="preview">
 <div id="prevBig"></div>
 <div id="prevSmall"></div>
-<span class="hint">Preview: 72 pixels and camera size</span>
+<span class="hint">Preview: 72 pixels and camera size</span> <button id="saveSvg">Download SVG</button>
 </div>
 </div>
 </div>
@@ -75,6 +75,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 
 <div id="qrcode_txt" style="width: 410px">
   <center>
+  <div id="qrbadge" style="width: 72px; height: 72px; margin: 12px auto 0; line-height: 0;"></div>
   <div id="qrcode"></div><br>
   <code id="qrtext"></code><br>
   <b><font color="#005CAC" id="qrlabel">Custom Preset Icon</font></b> <small id="qrsize"></small>
@@ -90,7 +91,7 @@ Replace the camera's preset icons with your own. Draw an icon below, then show t
 <input type="checkbox" id="permanent" name="permanent"> <label for="permanent">Make this icon permanent</label><br>
 <span class="hint">Automatic store on a new SD card. To remove a permanent icon, clear all shapes and scan the permanent QR code.</span><br>
 
-<button id="copyImg">Copy Image to Clipboard</button> <button id="savePng">Save QRCode PNG</button> <button id="saveSvg">Download SVG</button>
+<button id="copyImg">Copy Image to Clipboard</button> <button id="savePng">Save QRCode PNG</button>
 <br>
 <br>
 Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button> <span class="hint" id="status"></span>
@@ -342,6 +343,9 @@ updated: December 14, 2026
     var doc = svgDoc(shapes);
     document.getElementById("prevBig").innerHTML = doc.replace('width="24" height="24"', 'width="72" height="72"');
     document.getElementById("prevSmall").innerHTML = doc;
+    // white on blue, the same size as the large preview: saved with the QR code image
+    document.getElementById("qrbadge").innerHTML = doc.replace('width="24" height="24"', 'width="72" height="72"')
+      .replace('viewBox="0 0 24 24">', 'viewBox="0 0 24 24">\n<rect width="24" height="24" fill="#009EDF"/>');
   }
 
   function updateButtons() {
