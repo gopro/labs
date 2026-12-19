@@ -114,7 +114,8 @@ Share this icon as a URL: <button id="copyBtn">Copy URL to Clipboard</button> <s
 
 **Edit an existing icon:** paste its share URL <input type="text" id="importtxt" size="40"> <button id="importBtn">Load</button> <span class="err" id="importerr"></span>
 
-**Or load a saved QR code image:** <input type="file" id="importfile" accept=".png,.gif,image/png,image/gif"> <span class="hint">or drop a PNG or GIF saved from this page anywhere on the page</span> <span class="err" id="imgerr"></span>
+**Or load a saved QR code image:** <input type="file" id="importfile" accept=".png,.gif,image/png,image/gif"><br>
+or drop a PNG or GIF saved from this page anywhere on the page <span class="err" id="imgerr"></span>
 
 **Compatibility:** Latest Labs enabled Mission series cameras only.
 
