@@ -95,7 +95,7 @@ This version splits long commands into an animated QR code: up to 9 smaller, eas
 <div id="qrrender" style="display: none"></div>
 
 <div id="animrow">
-<label>Characters per code <input type="range" id="chunk" min="20" max="150" step="5" value="60"> <b id="chunktxt">60</b></label>
+<label>Characters per code <input type="range" id="chunk" min="20" max="180" step="5" value="60"> <b id="chunktxt">60</b></label>
 <label>Frame time <input type="range" id="frame" min="100" max="400" step="50" value="200"> <b id="frametxt">200</b> ms</label><br>
 <span class="hint" id="qrpart"></span> <span class="err" id="qrwarn"></span>
 <span id="animbtns" style="display: none"><button id="pauseBtn">Pause</button> <button id="stepBtn">Step</button></span>
