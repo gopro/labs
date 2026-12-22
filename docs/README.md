@@ -1,6 +1,6 @@
 # GoPro Labs
 
-<p id="page-update-notice" data-revision="2026-12-18T00:00:00Z" hidden>
+<p id="page-update-notice" data-revision="2026-12-22T00:00:00Z" hidden>
   <strong>New firmware has been posted since your last visit.</strong>
 </p>
 
@@ -30,9 +30,9 @@ or in advanced setups, such as multiple cameras time synchronization or delayed 
 your GoPro, this update simply adds more features.  Safe to install, safe to use, only the extended feature are experimental and they are all off by default. 
 
 Nightly Builds (for latest and greatest features, less tested, more feedback needed)
-- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_261218) - v4.19.72, Dec 18, 2026
-- [MISSION 1 PRO](https://bit.ly/LABS_M1P_261218) - v4.19.72, Dec 18, 2026
-- [MISSION 1](https://bit.ly/LABS_M1_261218) - v4.19.72, Dec 18, 2026
+- [MISSION 1 PRO ILS](https://bit.ly/LABS_M1P_ILS_261222) - v4.19.72, Dec 22, 2026
+- [MISSION 1 PRO](https://bit.ly/LABS_M1P_261222) - v4.19.72, Dec 22, 2026
+- [MISSION 1](https://bit.ly/LABS_M1_261222) - v4.19.72, Dec 22, 2026
 <br>Nightly [release notes](https://github.com/gopro/labs/discussions/1897) and feedback
 
 Download the official GoPro Labs firmware for current shipping cameras (safest):
@@ -154,4 +154,4 @@ Key:
 
 Labs is expanding, experiment software for GoPro users [GoPro Labs software](software).
 
-updated: Dec 18, 2026<br>
+updated: Dec 22, 2026<br>
